@@ -226,7 +226,6 @@ export function AccountsPage({
                       : "In rotation"
                   }
                   data-pause={a.id}
-                  data-disabled={String(!effectiveDisabled)}
                   onCheckedChange={(checked) => toggleRotation(a, label, checked)}
                 >
                   <SwitchThumb className="switch-thumb" />
