@@ -228,6 +228,12 @@ export function AddLoginDialog({
       );
       return;
     }
+    if (parsed.searchParams.get("state") !== session.state) {
+      setCallbackError(
+        "This callback belongs to a different sign-in attempt. Open the sign-in link from this dialog and paste its final address.",
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       await api("oauth/callback", {

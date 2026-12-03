@@ -756,6 +756,16 @@ async function keysChecks(page, mock, until, url) {
     (await page.locator("#oauth-title").textContent()).trim(),
     "Sign in again",
   );
+  // Pasting a callback URL whose state belongs to another sign-in attempt shows a clear error without posting.
+  const callbackBodies = await mock("**/dashboard/api/oauth/callback", { status: "ok" });
+  await page.locator("#oauth-callback").fill("http://localhost:1455/auth/callback?code=abc&state=other-state");
+  await page.locator("#oauth-submit").click();
+  await page.locator("#oauth-callback-error:not([hidden])").waitFor();
+  assert.match(
+    (await page.locator("#oauth-callback-error").textContent()).trim(),
+    /different sign-in attempt/i,
+  );
+  assert.deepEqual(callbackBodies, []);
   await page.locator("#oauth-close").click();
   await page.waitForFunction(
     () => !document.querySelector("#oauth-dialog").open,

@@ -1052,11 +1052,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/account/status" and self.command == "POST":
             idx = str(body.get("id", ""))
             if not isinstance(body.get("disabled"), bool):
-                raise ValueError("Choose whether the account should be paused.")
+                raise InputError("Choose whether the account should be paused.")
             with self.hub.lock:
                 raw = next((f for f in self.hub.files if f["auth_index"] == idx), None)
             if raw is None:
-                raise ValueError("Account no longer exists. Refresh the dashboard.")
+                raise InputError("Account no longer exists. Refresh the dashboard.")
             self.hub.request("credentials/status", {"name": raw["name"], "auth_index": idx, "disabled": body["disabled"]}, "PATCH")
             self.hub.read_files()
             self.hub.wake.set()
@@ -1064,7 +1064,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/oauth/start" and self.command == "POST":
             provider = body.get("provider")
             if provider not in OAUTH_PROVIDERS:
-                raise ValueError("Choose Codex or Antigravity.")
+                raise InputError("Choose a supported provider.")
             result = self.hub.request("oauth/auth-url", {"provider": provider, "is_webui": True})
             with self.hub.lock:
                 self.hub.oauth[result["state"]] = {"provider": provider, "session": session, "created": time.time()}
@@ -1074,14 +1074,25 @@ class Handler(BaseHTTPRequestHandler):
             with self.hub.lock:
                 pending = self.hub.oauth.get(state)
             if not pending or pending["session"] != session or time.time() - pending["created"] > 600:
-                raise ValueError("This sign-in has expired. Start again.")
+                raise InputError("This sign-in has expired. Close this dialog and start again.")
             if path.endswith("callback"):
-                callback = str(body.get("redirect_url", ""))
+                callback = str(body.get("redirect_url", "")).strip()
                 parsed = urllib.parse.urlsplit(callback)
                 query = urllib.parse.parse_qs(parsed.query)
-                if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or query.get("state", [None])[0] != state or not query.get("code"):
-                    raise ValueError("The callback does not match this sign-in.")
-                result = self.hub.request("oauth/callback", {"provider": pending["provider"], "state": state, "redirect_url": callback})
+                if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or not query.get("code"):
+                    raise InputError("Paste the full address from your browser, starting with http://localhost and including ?code=.")
+                if query.get("state", [None])[0] != state:
+                    raise InputError("This callback belongs to a different sign-in attempt. Open the sign-in link from this dialog and paste its final address.")
+                try:
+                    result = self.hub.request("oauth/callback", {"provider": pending["provider"], "state": state, "redirect_url": callback})
+                except ProxyError as exc:
+                    if exc.status in (404, 409):
+                        with self.hub.lock:
+                            self.hub.oauth.pop(state, None)
+                        raise InputError("This sign-in has expired or already completed. Close this dialog and start again.") from None
+                    if exc.status == 400:
+                        raise InputError("The proxy rejected this callback address. Copy the full address from the browser and try again.") from None
+                    raise
             elif path.endswith("cancel"):
                 result = self.hub.request("oauth/session?" + urllib.parse.urlencode({"state": state}), method="DELETE")
                 with self.hub.lock:
@@ -1089,13 +1100,27 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 result = self.hub.request("oauth/status?" + urllib.parse.urlencode({"state": state}))
                 if result.get("status") == "ok":
+                    with self.hub.lock:
+                        self.hub.oauth.pop(state, None)
                     self.hub.wake.set()
-            # OAuth status can include credential records. Return only status and a generic error.
-            self.send(200, {"status": result.get("status", "ok"), "error": "Sign-in failed or expired. Start again." if result.get("error") else None})
+                elif result.get("status") == "error":
+                    with self.hub.lock:
+                        self.hub.oauth.pop(state, None)
+            # OAuth status can include credential records. Return only status and a fixed safe error.
+            raw_error = str(result.get("error") or "")
+            if not raw_error:
+                public_error = None
+            elif "timeout" in raw_error.lower():
+                public_error = "This sign-in timed out after 5 minutes. Close this dialog and start again."
+            elif "does not match target" in raw_error.lower():
+                public_error = "You signed into a different account than the one being restored. Close this dialog and try again."
+            else:
+                public_error = "Sign-in failed or expired. Close this dialog and start again."
+            self.send(200, {"status": result.get("status", "ok"), "error": public_error})
         elif path == "/api/account/reset-options" and self.command == "POST":
             raw = self.hub.account(str(body.get("id", "")))
             if not raw or raw.get("provider") != "codex":
-                raise ValueError("Select a Codex account to check its reset credits.")
+                raise InputError("Select a Codex account to check its reset credits.")
             resets = self.hub.fetch_codex_resets(raw)
             with self.hub.lock:
                 if raw["auth_index"] in self.hub.quotas:
@@ -1134,7 +1159,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 name = str(raw.get("name") or "")
                 if not name or "/" in name or "\\" in name or ".." in name:
-                    raise ValueError("This account's credential file cannot be removed here.")
+                    raise InputError("This account's credential file cannot be removed here.")
                 # One named file only; the proxy's all=true mode is never used.
                 self.hub.request("credentials?" + urllib.parse.urlencode({"name": name}), method="DELETE")
                 self.hub.read_files()
@@ -1152,7 +1177,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/logs/errors/file" and self.command == "GET":
             name = urllib.parse.parse_qs(url.query).get("name", [""])[0]
             if not ERROR_LOG_NAME.match(name):
-                raise ValueError("Unknown log file.")
+                raise InputError("Unknown log file.")
             try:
                 data = self.hub.request("observability/logs/errors/" + urllib.parse.quote(name), raw=True)
             except ProxyError as exc:
