@@ -581,11 +581,42 @@ class HTTPTests(unittest.TestCase):
         token = cookie.split("=", 1)[1]
         self.hub.oauth["state-a"] = {"provider": "codex", "session": token, "created": time.time()}
         other = self.login()
-        self.assertEqual(self.request("oauth/status", {"state": "state-a"}, cookie=other)[0], 400)
+        status, data, _ = self.request("oauth/status", {"state": "state-a"}, cookie=other)
+        self.assertEqual(status, 400)
+        self.assertIn("expired", data["error"].lower())
         with patch.object(self.hub, "request", return_value={"status": "ok"}) as request:
-            self.assertEqual(self.request("oauth/callback", {"state": "state-a", "redirect_url": "http://localhost/callback?state=wrong&code=abc"}, cookie=cookie)[0], 400)
+            status, data, _ = self.request("oauth/callback", {"state": "state-a", "redirect_url": "http://localhost/callback?state=wrong&code=abc"}, cookie=cookie)
+            self.assertEqual(status, 400)
+            self.assertIn("different sign-in", data["error"].lower())
             request.assert_not_called()
-            self.assertEqual(self.request("oauth/callback", {"state": "state-a", "redirect_url": "http://localhost/callback?state=state-a&code=abc"}, cookie=cookie)[0], 200)
+            self.assertEqual(self.request("oauth/callback", {"state": "state-a", "redirect_url": "  http://localhost/callback?state=state-a&code=abc  "}, cookie=cookie)[0], 200)
+            request.assert_called_once_with("oauth/callback", {"provider": "codex", "state": "state-a", "redirect_url": "http://localhost/callback?state=state-a&code=abc"})
+
+    def test_oauth_callback_and_status_surface_specific_expiration_and_mismatch_errors(self):
+        cookie = self.login()
+        token = cookie.split("=", 1)[1]
+        self.hub.oauth["state-exp"] = {"provider": "codex", "session": token, "created": time.time()}
+        with patch.object(self.hub, "request", side_effect=ProxyError(409, b'{"error":"Timeout waiting for OAuth callback"}')):
+            status, data, _ = self.request("oauth/callback", {"state": "state-exp", "redirect_url": "http://localhost:1455/auth/callback?state=state-exp&code=abc"}, cookie=cookie)
+        self.assertEqual(status, 400)
+        self.assertIn("expired or already completed", data["error"].lower())
+        self.assertNotIn("state-exp", self.hub.oauth)
+
+        self.hub.oauth["state-timeout"] = {"provider": "codex", "session": token, "created": time.time()}
+        with patch.object(self.hub, "request", return_value={"status": "error", "error": "Timeout waiting for OAuth callback"}):
+            status, data, _ = self.request("oauth/status", {"state": "state-timeout"}, cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["status"], "error")
+        self.assertIn("timed out", data["error"].lower())
+        self.assertNotIn("state-timeout", self.hub.oauth)
+
+        self.hub.oauth["state-target"] = {"provider": "codex", "session": token, "created": time.time()}
+        with patch.object(self.hub, "request", return_value={"status": "error", "error": "Authenticated account does not match target credential"}):
+            status, data, _ = self.request("oauth/status", {"state": "state-target"}, cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["status"], "error")
+        self.assertIn("different account", data["error"].lower())
+        self.assertNotIn("state-target", self.hub.oauth)
 
 
     # --- Account actions and logs ---------------------------------------------------
