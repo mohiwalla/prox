@@ -619,6 +619,30 @@
         display: grid;
         gap: 4px;
       }
+      .sidebar-indicator {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 0;
+        border-radius: var(--radius-sm);
+        background: var(--accent);
+        pointer-events: none;
+        opacity: 0;
+      }
+      .sidebar-group[data-sidebar-indicator] > .sidebar-indicator {
+        opacity: 1;
+      }
+      .sidebar-group[data-sidebar-indicator="ready"] > .sidebar-indicator {
+        transition: transform var(--duration-ui) var(--ease-in-out);
+      }
+      .sidebar-group > .sidebar-item {
+        position: relative;
+        z-index: 1;
+      }
+      .sidebar-group[data-sidebar-indicator] > .sidebar-item.active,
+      .sidebar-group[data-sidebar-indicator] > .sidebar-item.active:hover {
+        background: transparent;
+      }
       .sidebar-item {
         display: flex;
         align-items: center;
@@ -753,12 +777,36 @@
         width: 100%;
         height: 100%;
       }
-      .controls {
+      .filter-bar {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 8px 16px;
         flex-wrap: wrap;
         margin-bottom: 16px;
+      }
+      .filter-bar .provider-tabs {
+        margin: -4px;
+      }
+      .filter-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px 14px;
+        flex-wrap: wrap;
+        margin-left: auto;
+      }
+      .accounts-window-toggle {
+        margin-left: auto;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 8px 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .controls select {
+        height: 36px;
       }
       .control-group {
         display: flex;
@@ -776,7 +824,7 @@
         gap: 8px;
       }
       .range-group {
-        margin-left: auto;
+        margin-left: 0;
       }
       .segmented {
         position: relative;
@@ -1250,7 +1298,7 @@
       .account-row {
         display: grid;
         grid-template-columns:
-          minmax(0, 1.5fr) minmax(180px, 1fr) minmax(0, 1.5fr)
+          minmax(0, 1.85fr) minmax(180px, 1fr) minmax(0, 1.15fr)
           auto;
         align-items: center;
         gap: 24px;
@@ -2467,6 +2515,14 @@
         .controls {
           gap: 8px 12px;
         }
+        .filter-controls {
+          width: 100%;
+          margin-left: 0;
+          gap: 8px 12px;
+        }
+        .accounts-window-toggle {
+          margin-left: 0;
+        }
         .segmented {
           height: 40px;
           padding: 2px;
@@ -2479,15 +2535,14 @@
           height: 40px;
         }
         .controls .range-group {
-          order: 2;
-          margin-left: auto;
+          order: 1;
         }
         .controls .burn-control {
-          order: 3;
+          order: 2;
         }
         .controls .forecast-control {
-          order: 4;
-          margin-left: auto;
+          order: 3;
+          margin-left: 0;
         }
         .notice {
           align-items: flex-start;

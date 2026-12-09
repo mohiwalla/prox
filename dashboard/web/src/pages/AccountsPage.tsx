@@ -6,6 +6,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Icon, ProviderIcon } from "../components/BrandSprite";
 import { MorphText } from "../components/MorphText";
@@ -21,13 +26,19 @@ import {
   status,
   statusReason,
 } from "../lib/format";
+import {
+  type AccountWindowPeriod,
+  accountWindowForPeriod,
+} from "../lib/quotaMath";
 import type { Account, ConfirmAction, SnapshotData } from "../lib/types";
 
 export function AccountsPage({
   data,
   provider,
   providerOptions,
+  accountWindow,
   onProviderChange,
+  onAccountWindowChange,
   onReload,
   onRelogin,
   onReset,
@@ -36,7 +47,9 @@ export function AccountsPage({
   data: SnapshotData;
   provider: string;
   providerOptions: ProviderTabOption[];
+  accountWindow: AccountWindowPeriod;
   onProviderChange: (p: string) => void;
+  onAccountWindowChange: (w: AccountWindowPeriod) => void;
   onReload: () => Promise<void>;
   onRelogin: (account: Account, label: string) => void;
   onReset: (account: Account, label: string) => void;
@@ -121,20 +134,37 @@ export function AccountsPage({
   }
 
   const totalSuccess = data.accounts.reduce((s, a) => s + a.success, 0);
+  const hasQuotaWindows = data.accounts.some((a) => a.windows.length > 0);
 
   return (
     <>
-      <ProviderTabs
-        value={provider}
-        options={providerOptions}
-        onChange={onProviderChange}
-      />
+      <div className="filter-bar">
+        <ProviderTabs
+          value={provider}
+          options={providerOptions}
+          onChange={onProviderChange}
+        />
 
-      <div className="page-toolbar">
-        <p className="muted">
-          Accounts share one endpoint. Paused accounts are excluded from
-          rotation.
-        </p>
+        {hasQuotaWindows && (
+          <SegmentedControl
+            className="segmented accounts-window-toggle"
+            aria-label="Quota window"
+            value={accountWindow}
+            onValueChange={(next) => {
+              if (next === "5h" || next === "weekly") {
+                onAccountWindowChange(next);
+              }
+            }}
+          >
+            <SegmentedControlIndicator />
+            <SegmentedControlItem value="5h" data-accounts-window="5h">
+              5-hour
+            </SegmentedControlItem>
+            <SegmentedControlItem value="weekly" data-accounts-window="weekly">
+              Weekly
+            </SegmentedControlItem>
+          </SegmentedControl>
+        )}
       </div>
 
       <div className="account-list">
@@ -146,8 +176,12 @@ export function AccountsPage({
               ? a
               : { ...a, disabled: effectiveDisabled };
           const [tagLabel, tagTone] = status(displayAccount);
-          const w =
-            a.windows.find((win) => win.period === 5 * 3600) || a.windows[0];
+          const w = accountWindowForPeriod(a, accountWindow);
+          const quotaTitle = w
+            ? w.label
+            : a.windows.length
+              ? `No ${accountWindow === "5h" ? "5-hour" : "weekly"} limit on this plan`
+              : "Quota not measured yet";
           const label = accountLabel(a, i);
           const sub = [planLabel(a.plan), pName(a.provider)]
             .filter((v, n, all) => Boolean(v) && all.indexOf(v) === n)
@@ -171,10 +205,10 @@ export function AccountsPage({
               </div>
 
               <div className="account-quota">
-                <div className="meter">
+                <div className="meter" title={quotaTitle}>
                   <span style={{ transform: `scaleX(${scale})` }} />
                 </div>
-                <span className="quota-value">
+                <span className="quota-value" title={quotaTitle}>
                   <MorphText text={w ? fmtPct(w.remaining) : "—"} />
                 </span>
                 <span
@@ -199,9 +233,11 @@ export function AccountsPage({
                     />
                   </span>
                 )}
-                <span className="account-reason" title={reason}>
-                  <MorphText text={reason} />
-                </span>
+                {reason && (
+                  <span className="account-reason" title={reason}>
+                    <MorphText text={reason} />
+                  </span>
+                )}
                 {a.requires_sign_in && (
                   <button
                     type="button"

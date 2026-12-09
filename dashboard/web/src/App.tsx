@@ -16,7 +16,12 @@ import {
   PAGES,
   PROVIDERS,
 } from "./lib/format";
-import { drainFor, forecastPoints, historyPoints } from "./lib/quotaMath";
+import {
+  type AccountWindowPeriod,
+  drainFor,
+  forecastPoints,
+  historyPoints,
+} from "./lib/quotaMath";
 import type {
   Account,
   ConfirmAction,
@@ -33,11 +38,11 @@ const PREFS_KEY = "prox:prefs";
 
 interface Prefs {
   provider: string;
-  view: "remaining" | "drain";
   hours: number;
   burn: number;
   forecast: boolean;
   windows: Record<string, string>;
+  accountsWindow: AccountWindowPeriod;
   keyUsageHours: number;
   keyUsageUnit: "hour" | "day";
   logsTab: "errors" | "activity";
@@ -46,11 +51,11 @@ interface Prefs {
 function loadPrefs(): Prefs {
   const defaults: Prefs = {
     provider: "all",
-    view: "remaining",
     hours: 24,
     burn: 3,
     forecast: true,
     windows: {},
+    accountsWindow: "5h",
     keyUsageHours: 168,
     keyUsageUnit: "hour",
     logsTab: "errors",
@@ -60,8 +65,6 @@ function loadPrefs(): Prefs {
     const allowedProviders = ["all", ...Object.keys(PROVIDERS)];
     if (allowedProviders.includes(saved.provider))
       defaults.provider = saved.provider;
-    if (saved.view === "remaining" || saved.view === "drain")
-      defaults.view = saved.view;
     if ([24, 168, 336, 720, 2160].includes(saved.hours))
       defaults.hours = saved.hours;
     if ([1, 3, 6].includes(saved.burn)) defaults.burn = saved.burn;
@@ -71,6 +74,8 @@ function loadPrefs(): Prefs {
         if (typeof v === "string") defaults.windows[k] = v;
       }
     }
+    if (saved.accountsWindow === "5h" || saved.accountsWindow === "weekly")
+      defaults.accountsWindow = saved.accountsWindow;
     if ([24, 168, 336, 720, 2160].includes(saved.keyUsageHours))
       defaults.keyUsageHours = saved.keyUsageHours;
     if (saved.keyUsageUnit === "hour" || saved.keyUsageUnit === "day")
@@ -400,7 +405,6 @@ export function App() {
               provider={effectiveProvider}
               providerOptions={providerOptions}
               presentProviders={presentProviders}
-              view={prefs.view}
               burn={prefs.burn}
               hours={prefs.hours}
               showForecast={prefs.forecast}
@@ -408,7 +412,6 @@ export function App() {
               onProviderChange={(p) =>
                 setPrefs((prev) => ({ ...prev, provider: p }))
               }
-              onViewChange={(v) => setPrefs((prev) => ({ ...prev, view: v }))}
               onBurnChange={(b) => setPrefs((prev) => ({ ...prev, burn: b }))}
               onHoursChange={(h) => setPrefs((prev) => ({ ...prev, hours: h }))}
               onForecastChange={(f) =>
@@ -427,8 +430,12 @@ export function App() {
               data={data}
               provider={effectiveProvider}
               providerOptions={providerOptions}
+              accountWindow={prefs.accountsWindow}
               onProviderChange={(p) =>
                 setPrefs((prev) => ({ ...prev, provider: p }))
+              }
+              onAccountWindowChange={(w) =>
+                setPrefs((prev) => ({ ...prev, accountsWindow: w }))
               }
               onReload={loadSnapshot}
               onRelogin={(account, label) =>

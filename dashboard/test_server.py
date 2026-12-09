@@ -10,8 +10,9 @@ from unittest.mock import patch
 
 import deploy as dashboard_deploy
 import server as dashboard_server
-from server import (ERROR_LOG_LIMIT, Handler, Hub, ProxyError, Store, ThreadingHTTPServer, parse_antigravity, parse_claude,
-                    parse_claude_plan, parse_claude_resets, parse_codex, parse_codex_resets, safe_account)
+from server import (ERROR_LOG_LIMIT, Handler, Hub, ProxyError, Store, ThreadingHTTPServer, parse_antigravity,
+                    parse_antigravity_plan, parse_claude, parse_claude_plan, parse_claude_resets, parse_codex,
+                    parse_codex_resets, safe_account)
 
 
 class QuotaTests(unittest.TestCase):
@@ -134,6 +135,40 @@ class QuotaTests(unittest.TestCase):
             with patch.object(hub, "request", return_value={"status_code": 500, "body": "{}"}), \
                     self.assertRaisesRegex(ValueError, "HTTP 500"):
                 hub.fetch_quota(raw)
+
+    def test_antigravity_plan_prefers_paid_tier_and_falls_back_to_current_tier(self):
+        cases = [
+            ({"currentTier": {"id": "free-tier", "name": "Antigravity"},
+              "paidTier": {"id": "g1-pro-tier", "name": "Google AI Pro"}}, "Google AI Pro"),
+            ({"currentTier": {"id": "free-tier", "name": "Antigravity"},
+              "paidTier": {"id": "g1-ultra-tier", "name": "Google AI Ultra"}}, "Google AI Ultra"),
+            ({"paidTier": {"id": "g1-pro-tier"}}, "Google AI Pro"),
+            ({"currentTier": {"id": "free-tier", "name": "Antigravity"}}, "Free"),
+            ({"currentTier": {"id": "standard-tier", "name": "Antigravity"}}, "Standard"),
+            ({"currentTier": {"id": "standard-tier", "name": "Gemini Code Assist Standard"}},
+             "Gemini Code Assist Standard"),
+            ({}, None),
+        ]
+        for payload, expected in cases:
+            self.assertEqual(parse_antigravity_plan(payload), expected, payload)
+
+    def test_antigravity_plan_is_read_rarely_falls_back_and_keeps_known(self):
+        with tempfile.TemporaryDirectory() as folder:
+            hub = Hub(Store(Path(folder) / "history.sqlite"))
+            raw = {"auth_index": "ag1", "provider": "antigravity"}
+            pro = {"currentTier": {"id": "free-tier", "name": "Antigravity"},
+                   "paidTier": {"id": "g1-pro-tier", "name": "Google AI Pro"}}
+            with patch.object(hub, "call", side_effect=[(503, None), (200, pro)]) as call:
+                self.assertEqual(hub.antigravity_plan(raw), "Google AI Pro")
+                hub.quotas["ag1"] = {"plan": "Google AI Pro"}
+                self.assertEqual(hub.antigravity_plan(raw), "Google AI Pro")
+            self.assertEqual([c.args[2] for c in call.call_args_list], [
+                "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+                "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+            ])
+            hub.plan_reads["ag1"] = 0
+            with patch.object(hub, "call", return_value=(500, None)):
+                self.assertEqual(hub.antigravity_plan(raw), "Google AI Pro")
 
     def test_claude_reads_utilization_and_skips_null_windows(self):
         result = parse_claude({

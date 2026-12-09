@@ -157,7 +157,7 @@ export function statusReason(a: Account, now: number): string {
     return a.cooldowns.length
       ? "The proxy will retry eligible requests after cooldown."
       : "The proxy reports this account is unavailable.";
-  return "The proxy selects this account automatically.";
+  return "";
 }
 
 export function canResetCooldown(a: Account): boolean {

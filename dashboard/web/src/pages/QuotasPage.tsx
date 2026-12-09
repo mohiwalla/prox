@@ -181,7 +181,6 @@ function AccountQuotaCard({
   metric,
   list,
   data,
-  view,
   hours,
   burn,
   showForecast,
@@ -192,7 +191,6 @@ function AccountQuotaCard({
   metric: string;
   list: QuotaWindow[];
   data: SnapshotData;
-  view: "remaining" | "drain";
   hours: number;
   burn: number;
   showForecast: boolean;
@@ -230,7 +228,10 @@ function AccountQuotaCard({
             </span>
             <span className="mini-plan">{planLabel(account.plan)}</span>
           </span>
-          <span className={`tag ${tagTone}`} title={statusReason(account, now)}>
+          <span
+            className={`tag ${tagTone}`}
+            title={statusReason(account, now) || undefined}
+          >
             <MorphText text={tagLabel} />
           </span>
         </div>
@@ -264,7 +265,10 @@ function AccountQuotaCard({
           </span>
           <span className="mini-plan">{planLabel(account.plan)}</span>
         </span>
-        <span className={`tag ${tagTone}`} title={statusReason(account, now)}>
+        <span
+          className={`tag ${tagTone}`}
+          title={statusReason(account, now) || undefined}
+        >
           <MorphText text={tagLabel} />
         </span>
       </div>
@@ -313,30 +317,16 @@ function AccountQuotaCard({
         </dl>
       </div>
 
-      {view === "remaining" ? (
-        <QuotaChart
-          chartKey={`${provider}-${index}`}
-          label={label}
-          data={data}
-          items={items}
-          metric={metric}
-          hours={hours}
-          burn={burn}
-          showForecast={showForecast}
-        />
-      ) : (
-        <div className="rate-card">
-          <div className="big-number">
-            <MorphText text={rate !== null ? fmtPct(rate) : "—"} />
-            <small>/ hour</small>
-          </div>
-          <p>
-            {rate !== null
-              ? `Measured consumption over the last ${burn} hours. Quota reset increases are excluded.`
-              : "Drain rate will appear after at least 10 minutes of samples. No usage rate is assumed before then."}
-          </p>
-        </div>
-      )}
+      <QuotaChart
+        chartKey={`${provider}-${index}`}
+        label={label}
+        data={data}
+        items={items}
+        metric={metric}
+        hours={hours}
+        burn={burn}
+        showForecast={showForecast}
+      />
     </div>
   );
 }
@@ -346,13 +336,11 @@ export function QuotasPage({
   provider,
   providerOptions,
   presentProviders,
-  view,
   burn,
   hours,
   showForecast,
   windows,
   onProviderChange,
-  onViewChange,
   onBurnChange,
   onHoursChange,
   onForecastChange,
@@ -363,13 +351,11 @@ export function QuotasPage({
   provider: string;
   providerOptions: ProviderTabOption[];
   presentProviders: string[];
-  view: "remaining" | "drain";
   burn: number;
   hours: number;
   showForecast: boolean;
   windows: Record<string, string>;
   onProviderChange: (p: string) => void;
-  onViewChange: (v: "remaining" | "drain") => void;
   onBurnChange: (b: number) => void;
   onHoursChange: (h: number) => void;
   onForecastChange: (show: boolean) => void;
@@ -387,88 +373,73 @@ export function QuotasPage({
 
   return (
     <>
-      <ProviderTabs
-        value={provider}
-        options={providerOptions}
-        onChange={onProviderChange}
-      />
+      <div className="filter-bar controls">
+        <ProviderTabs
+          value={provider}
+          options={providerOptions}
+          onChange={onProviderChange}
+        />
 
-      <div className="controls">
-        <SegmentedControl
-          className="segmented"
-          aria-label="Chart metric"
-          value={view}
-          onValueChange={(next) => {
-            if (next === "remaining" || next === "drain") onViewChange(next);
-          }}
-        >
-          <SegmentedControlIndicator />
-          <SegmentedControlItem value="remaining" data-view="remaining">
-            Remaining
-          </SegmentedControlItem>
-          <SegmentedControlItem value="drain" data-view="drain">
-            Drain rate
-          </SegmentedControlItem>
-        </SegmentedControl>
+        <div className="filter-controls">
+          <div className="control-group burn-control">
+            <span className="toolbar-label">Burn</span>
+            <SegmentedControl
+              className="segmented"
+              aria-label="Burn rate lookback"
+              value={String(burn)}
+              onValueChange={(next) => {
+                const n = Number(next);
+                if (n) onBurnChange(n);
+              }}
+            >
+              <SegmentedControlIndicator />
+              {[1, 3, 6].map((h) => (
+                <SegmentedControlItem
+                  key={h}
+                  value={String(h)}
+                  data-burn={String(h)}
+                >
+                  {h}h
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
 
-        <div className="control-group burn-control">
-          <span className="toolbar-label">Burn</span>
-          <SegmentedControl
-            className="segmented"
-            aria-label="Burn rate lookback"
-            value={String(burn)}
-            onValueChange={(next) => {
-              const n = Number(next);
-              if (n) onBurnChange(n);
-            }}
-          >
-            <SegmentedControlIndicator />
-            {[1, 3, 6].map((h) => (
-              <SegmentedControlItem
-                key={h}
-                value={String(h)}
-                data-burn={String(h)}
-              >
-                {h}h
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
+          <label className="forecast-control">
+            Future usage{" "}
+            <select
+              id="forecast"
+              className="sm"
+              value={showForecast ? "on" : "off"}
+              onChange={(e) => onForecastChange(e.target.value === "on")}
+            >
+              <option value="on">Same as recent</option>
+              <option value="off">Hide forecast</option>
+            </select>
+          </label>
 
-        <label className="forecast-control">
-          Future usage{" "}
-          <select
-            id="forecast"
-            className="sm"
-            value={showForecast ? "on" : "off"}
-            onChange={(e) => onForecastChange(e.target.value === "on")}
-          >
-            <option value="on">Same as recent</option>
-            <option value="off">Hide forecast</option>
-          </select>
-        </label>
-
-        <div className="control-group range-group">
-          <SegmentedControl
-            className="segmented"
-            aria-label="Chart time range"
-            value={String(hours)}
-            onValueChange={(next) => {
-              const n = Number(next);
-              if (n) onHoursChange(n);
-            }}
-          >
-            <SegmentedControlIndicator />
-            {RANGE_OPTIONS.map((opt) => (
-              <SegmentedControlItem
-                key={opt.hours}
-                value={String(opt.hours)}
-                data-hours={String(opt.hours)}
-              >
-                {opt.label}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <div className="control-group range-group">
+            <SegmentedControl
+              className="segmented"
+              aria-label="Chart time range"
+              value={String(hours)}
+              onValueChange={(next) => {
+                const n = Number(next);
+                if (n) onHoursChange(n);
+              }}
+            >
+              <SegmentedControlIndicator />
+              {RANGE_OPTIONS.map((opt) => (
+                <SegmentedControlItem
+                  key={opt.hours}
+                  value={String(opt.hours)}
+                  data-hours={String(opt.hours)}
+                >
+                  {opt.label}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
         </div>
       </div>
 
@@ -520,7 +491,6 @@ export function QuotasPage({
                 metric={metric}
                 list={list}
                 data={data}
-                view={view}
                 hours={hours}
                 burn={burn}
                 showForecast={showForecast}

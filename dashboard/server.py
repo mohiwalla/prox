@@ -54,6 +54,11 @@ ANTIGRAVITY_QUOTA_URLS = (
     "https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary",
     "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary",
 )
+ANTIGRAVITY_LOAD_URLS = (
+    "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+    "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+)
+ANTIGRAVITY_UA = "antigravity/hub/2.23.0 linux/amd64"
 CLAUDE_UA = "claude-cli/2.1.280 (external, cli)"
 # Sign in once: sessions survive restarts and renew while used. 400 days is the longest
 # cookie lifetime browsers accept; renewal happens at most once a day.
@@ -196,6 +201,32 @@ def parse_codex(data):
 
 
 ANTIGRAVITY_WINDOWS = {"5h": ("5-hour limit", 5 * 3600), "weekly": ("Weekly limit", 7 * 86400)}
+ANTIGRAVITY_TIERS = {
+    "g1-pro-tier": "Google AI Pro",
+    "g1-ultra-tier": "Google AI Ultra",
+    "free-tier": "Free",
+    "standard-tier": "Standard",
+    "enterprise-tier": "Enterprise",
+    "legacy-tier": "Legacy",
+}
+
+
+def parse_antigravity_plan(data):
+    # loadCodeAssist: paidTier carries Google One AI subscriptions (Google AI Pro/Ultra);
+    # otherwise currentTier describes the base tier (where name is often just "Antigravity").
+    if not isinstance(data, dict):
+        return None
+    for key in ("paidTier", "currentTier"):
+        tier = data.get(key)
+        if not isinstance(tier, dict):
+            continue
+        name = str(tier.get("name") or "").strip()
+        tier_id = str(tier.get("id") or "").strip().lower()
+        if name and name.lower() != "antigravity":
+            return name
+        if tier_id in ANTIGRAVITY_TIERS:
+            return ANTIGRAVITY_TIERS[tier_id]
+    return None
 
 
 def parse_antigravity(data):
@@ -610,7 +641,7 @@ class Hub:
         else:
             # Antigravity accounts serve live traffic and quota on daily-cloudcode-pa;
             # fall back to cloudcode-pa only if daily fails or returns no windows.
-            headers["User-Agent"] = "antigravity/hub/2.23.0 linux/amd64"
+            headers["User-Agent"] = ANTIGRAVITY_UA
             body_data = json.dumps({"project": raw.get("project_id", "")})
             last_error = None
             for url in ANTIGRAVITY_QUOTA_URLS:
@@ -663,6 +694,8 @@ class Hub:
                 quota["resets"] = self.codex_resets(raw)
             if raw["provider"] == "claude":
                 quota["plan"] = self.claude_plan(raw)
+            elif raw["provider"] == "antigravity":
+                quota["plan"] = self.antigravity_plan(raw)
             self.store.save(idx, raw["provider"], quota)
         except Exception as exc:
             with self.lock:
@@ -702,6 +735,28 @@ class Hub:
             except Exception:
                 pass
         return plan or known or "Claude"
+
+    def antigravity_plan(self, raw):
+        # Read every few hours; a failed read keeps the last known plan.
+        idx, now = raw["auth_index"], time.time()
+        with self.lock:
+            known = (self.quotas.get(idx) or {}).get("plan")
+            due = now - self.plan_reads.get(idx, 0) >= PLAN_INTERVAL
+            if due:
+                self.plan_reads[idx] = now
+        plan = None
+        if due:
+            headers = {**self.headers(raw), "User-Agent": ANTIGRAVITY_UA}
+            body = {"metadata": {"ideType": "ANTIGRAVITY"}}
+            for url in ANTIGRAVITY_LOAD_URLS:
+                try:
+                    status, data = self.call(raw, "POST", url, headers, body)
+                    plan = parse_antigravity_plan(data) if 200 <= status < 300 else None
+                    if plan:
+                        break
+                except Exception:
+                    pass
+        return plan or known or "Antigravity"
 
     def use_reset(self, raw, grant_id=None):
         idx = raw["auth_index"]

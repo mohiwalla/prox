@@ -419,10 +419,7 @@ async function keysChecks(page, mock, until, url) {
     await page.locator('[data-burn="1"]').getAttribute("aria-pressed"),
     "true",
   );
-  await page.locator('[data-view="drain"]').click();
-  assert.ok(await page.locator(".pool .rate-card").count());
-  assert.equal(await page.locator("[data-chart]").count(), 0);
-  await page.locator('[data-view="remaining"]').click();
+  assert.equal(await page.locator('[data-view="drain"]').count(), 0, "Drain rate tab is removed");
 
   // Roving focus: one tab stop per group, arrows move and activate.
   await page.locator("#add-login").focus();
@@ -512,6 +509,26 @@ async function keysChecks(page, mock, until, url) {
   await page.locator(".account-row").first().waitFor();
   assert.equal(await page.locator(".account-row").count(), counts.accounts);
   assert.equal(await page.locator("#toggle-emails").count(), 0);
+  assert.equal(
+    await page.evaluate(() =>
+      document.body.innerText.includes("Accounts share one endpoint"),
+    ),
+    false,
+    "Share-endpoint toolbar copy is removed",
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      document.body.innerText.includes(
+        "The proxy selects this account automatically",
+      ),
+    ),
+    false,
+    "Default ready status reason is removed",
+  );
+  if (await page.locator('[data-accounts-window="weekly"]').count()) {
+    await page.locator('[data-accounts-window="weekly"]').click();
+    await page.locator('[data-accounts-window="5h"]').click();
+  }
   const labels = await page.evaluate(() => {
     const names = { codex: "Codex", antigravity: "Antigravity" };
     return {
@@ -1299,8 +1316,8 @@ async function keysChecks(page, mock, until, url) {
         "provider filters",
         "quota window selection",
         "burn lookback",
-        "drain view",
         "account list",
+        "accounts 5-hour/weekly toggle",
         "roving keyboard focus and focus rings",
         "emails shown by default",
         "sign-in dialog and right-aligned footer",
