@@ -819,9 +819,12 @@
         color: var(--muted-foreground);
       }
       .forecast-control {
-        display: flex;
+        display: inline-flex;
         align-items: center;
         gap: 8px;
+        height: 36px;
+        cursor: pointer;
+        user-select: none;
       }
       .range-group {
         margin-left: 0;
@@ -2537,11 +2540,8 @@
         .controls .range-group {
           order: 1;
         }
-        .controls .burn-control {
-          order: 2;
-        }
         .controls .forecast-control {
-          order: 3;
+          order: 2;
           margin-left: 0;
         }
         .notice {

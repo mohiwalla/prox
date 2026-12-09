@@ -329,7 +329,7 @@ async function keysChecks(page, mock, until, url) {
   const chosenWindow = await agy
     .locator('.pool-windows[aria-label^="Quota window"] > .active')
     .getAttribute("data-window-id");
-  await page.locator("#forecast").selectOption("off");
+  await page.locator("#forecast").click();
   await page.reload();
   await page.locator("[data-pool]").first().waitFor();
   assert.equal(
@@ -355,8 +355,8 @@ async function keysChecks(page, mock, until, url) {
       chosenWindow,
     ),
   );
-  assert.equal(await page.locator("#forecast").inputValue(), "off");
-  await page.locator("#forecast").selectOption("on");
+  assert.equal(await page.locator("#forecast").getAttribute("aria-checked"), "false");
+  await page.locator("#forecast").click();
   await page.locator('[data-filter="all"]').click();
   // One quota window shows a label, a few show tabs, many keep a select,
   // and grouped windows get a group tab set plus a window tab set.
@@ -414,11 +414,7 @@ async function keysChecks(page, mock, until, url) {
       await tabs.nth(0).getAttribute("data-window-id"),
     );
   } else console.log("skip: no provider with 2–4 quota windows");
-  await page.locator('[data-burn="1"]').click();
-  assert.equal(
-    await page.locator('[data-burn="1"]').getAttribute("aria-pressed"),
-    "true",
-  );
+  assert.equal(await page.locator('[data-burn]').count(), 0, "Burn lookback toggle is removed");
   assert.equal(await page.locator('[data-view="drain"]').count(), 0, "Drain rate tab is removed");
 
   // Roving focus: one tab stop per group, arrows move and activate.
@@ -491,19 +487,6 @@ async function keysChecks(page, mock, until, url) {
   await arrowCheck(".provider-tabs", "data-filter", "End", tabOrder.at(-1));
   await arrowCheck(".provider-tabs", "data-filter", "Home", "all");
   assert.equal(await page.locator("[data-pool]").count(), expectedPools);
-  const burnGroup = ".segmented:has([data-burn])";
-  await page.locator(`${burnGroup} button.active`).focus();
-  assert.ok(
-    (
-      await page
-        .locator(`${burnGroup} button:not(.active)`)
-        .evaluateAll((bs) => bs.map((b) => b.getAttribute("tabindex")))
-    ).every((t) => t === "-1"),
-  );
-  await arrowCheck(burnGroup, "data-burn", "Home", "1");
-  await arrowCheck(burnGroup, "data-burn", "ArrowRight", "3");
-  await arrowCheck(burnGroup, "data-burn", "End", "6");
-  await arrowCheck(burnGroup, "data-burn", "ArrowLeft", "3");
 
   await page.locator('[data-page="accounts"]').click();
   await page.locator(".account-row").first().waitFor();
@@ -1315,7 +1298,7 @@ async function keysChecks(page, mock, until, url) {
         "live quotas",
         "provider filters",
         "quota window selection",
-        "burn lookback",
+        "forecast toggle",
         "account list",
         "accounts 5-hour/weekly toggle",
         "roving keyboard focus and focus rings",
