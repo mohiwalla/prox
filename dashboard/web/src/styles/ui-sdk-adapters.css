@@ -115,6 +115,10 @@
   background: transparent;
 }
 
+[data-slot="segmented-control"].provider-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .filter-bar [data-slot="segmented-control"].provider-tabs {
   margin: -4px;
   max-width: calc(100% + 8px);
@@ -264,6 +268,10 @@
   background: var(--accent);
   box-shadow: none;
   outline: none;
+}
+
+[data-slot="menu-item"].menu-item:active {
+  transform: none;
 }
 
 [data-slot="menu-item"].menu-item[data-disabled] {
