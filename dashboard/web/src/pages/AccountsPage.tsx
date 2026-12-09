@@ -20,9 +20,11 @@ import {
   accountLabel,
   age,
   canResetCooldown,
+  dateLabel,
   fmtPct,
   pName,
   planLabel,
+  resetCountdown,
   status,
   statusReason,
 } from "../lib/format";
@@ -187,6 +189,7 @@ export function AccountsPage({
             .filter((v, n, all) => Boolean(v) && all.indexOf(v) === n)
             .join(" · ");
           const reason = statusReason(displayAccount, data.now);
+          const resetText = resetCountdown(w?.reset_at, data.now);
           const scale =
             Math.max(0, Math.min(100, w?.remaining || 0)) / 100;
 
@@ -220,7 +223,10 @@ export function AccountsPage({
               </div>
 
               <div className="account-status">
-                <span className={`tag ${tagTone}`}>
+                <span
+                  className={`tag ${tagTone}`}
+                  title={reason || undefined}
+                >
                   <MorphText text={tagLabel} />
                 </span>
                 {Boolean(a.resets?.available) && (
@@ -233,9 +239,12 @@ export function AccountsPage({
                     />
                   </span>
                 )}
-                {reason && (
-                  <span className="account-reason" title={reason}>
-                    <MorphText text={reason} />
+                {resetText && (
+                  <span
+                    className="account-reset"
+                    title={dateLabel(w?.reset_at)}
+                  >
+                    <MorphText text={resetText} />
                   </span>
                 )}
                 {a.requires_sign_in && (
