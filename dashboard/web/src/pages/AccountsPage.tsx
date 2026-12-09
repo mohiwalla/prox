@@ -234,6 +234,37 @@ export function AccountsPage({
                     className="tag reset-count"
                     title="Manual resets available. Use one from the account menu."
                   >
+                    <svg
+                      className="confetti-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5.8 11.3 2 22l10.7-3.79" stroke="#fbbf24" />
+                      <path
+                        d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"
+                        stroke="#fbbf24"
+                        fill="rgba(251,191,36,0.28)"
+                      />
+                      <path
+                        d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"
+                        stroke="#f472b6"
+                      />
+                      <path
+                        d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"
+                        stroke="#38bdf8"
+                      />
+                      <path
+                        d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"
+                        stroke="#4ade80"
+                      />
+                      <circle cx="4" cy="4" r="1.1" fill="#f472b6" />
+                      <circle cx="21" cy="8" r="1.1" fill="#38bdf8" />
+                      <circle cx="15" cy="2.5" r="1.1" fill="#fbbf24" />
+                    </svg>
                     <MorphText
                       text={`${a.resets!.available} reset${a.resets!.available === 1 ? "" : "s"}`}
                     />
