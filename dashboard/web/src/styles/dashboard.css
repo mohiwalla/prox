@@ -310,7 +310,6 @@
         cursor: not-allowed;
       }
       select.sm,
-      .controls select,
       .pool-top select {
         height: 32px;
         padding: 0 32px 0 12px;
@@ -733,34 +732,6 @@
       }
 
       /* Provider tabs and toolbar */
-      .provider-tabs {
-        position: relative;
-        isolation: isolate;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin: -4px -4px 12px;
-        padding: 4px;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      .provider-tabs::-webkit-scrollbar {
-        display: none;
-      }
-      .provider-tabs button {
-        height: 36px;
-        padding: 0 12px;
-        background: transparent;
-        color: var(--muted-foreground);
-      }
-      .provider-tabs button:hover {
-        background: rgb(38 38 38 / 50%);
-        color: var(--foreground);
-      }
-      .provider-tabs button.active {
-        background: var(--secondary);
-        color: var(--foreground);
-      }
       .provider-tabs .count {
         color: var(--muted-foreground);
         font-variant-numeric: tabular-nums;
@@ -805,9 +776,6 @@
         flex-wrap: wrap;
         margin-bottom: 16px;
       }
-      .controls select {
-        height: 36px;
-      }
       .control-group {
         display: flex;
         align-items: center;
@@ -828,62 +796,6 @@
       }
       .range-group {
         margin-left: 0;
-      }
-      .segmented {
-        position: relative;
-        isolation: isolate;
-        display: inline-flex;
-        flex-shrink: 0;
-        height: 36px;
-        padding: 3px;
-        gap: 2px;
-        border-radius: var(--radius-md);
-        background: var(--muted);
-      }
-      .segmented button {
-        height: 30px;
-        padding: 0 10px;
-        border-radius: var(--radius-sm);
-        background: transparent;
-        color: var(--muted-foreground);
-      }
-      .segmented button:hover {
-        background: transparent;
-        color: var(--foreground);
-      }
-      .segmented button.active {
-        background: var(--background);
-        color: var(--foreground);
-      }
-      .segmented.sm {
-        height: 32px;
-      }
-      .segmented.sm button {
-        height: 26px;
-        font-size: 13px;
-      }
-      /* Sliding selection: JS writes --indicator-clip around the active button. */
-      [data-motion-indicator]::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background: var(--background);
-        clip-path: var(--indicator-clip);
-        pointer-events: none;
-      }
-      .provider-tabs[data-motion-indicator]::before {
-        background: var(--secondary);
-      }
-      [data-motion-indicator="ready"]::before {
-        transition: clip-path var(--duration-ui) var(--ease-in-out);
-      }
-      .sidebar-group[data-motion-indicator]::before {
-        background: var(--accent);
-      }
-      [data-motion-indicator] > .active,
-      [data-motion-indicator] > .active:hover {
-        background: transparent;
       }
       .notice {
         display: flex;
@@ -1204,17 +1116,6 @@
         margin-left: auto;
         font-variant-numeric: tabular-nums;
       }
-      .rate-card {
-        margin: 16px 0 8px;
-        padding: 48px 16px;
-        text-align: center;
-      }
-      .rate-card p {
-        max-width: 420px;
-        margin: 8px auto 0;
-        font-size: 14px;
-        color: var(--muted-foreground);
-      }
 
       /* Per-account quota blocks inside a provider card. */
       .account-pool {
@@ -1383,72 +1284,6 @@
       .row-menu[aria-expanded="true"] {
         background: var(--accent);
         color: var(--foreground);
-      }
-
-      /* shadcn DropdownMenu */
-      .menu {
-        position: fixed;
-        z-index: 60;
-        display: grid;
-        min-width: 192px;
-        padding: 4px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        background: var(--popover);
-        box-shadow: var(--shadow-lg);
-        transform-origin: top right;
-        transition:
-          opacity var(--duration-fast) ease,
-          transform var(--duration-fast) var(--ease-out);
-      }
-      @starting-style {
-        .menu:not([hidden]) {
-          opacity: 0;
-          transform: scale(0.95);
-        }
-      }
-      .menu-item {
-        justify-content: flex-start;
-        gap: 8px;
-        width: 100%;
-        height: 32px;
-        padding: 0 8px;
-        border: 0;
-        border-radius: var(--radius-sm);
-        background: transparent;
-        color: var(--foreground);
-        font-size: 14px;
-        font-weight: 400;
-        text-align: left;
-      }
-      .menu-item .icon {
-        color: var(--muted-foreground);
-      }
-      .menu-item:hover,
-      .menu-item:focus-visible {
-        background: var(--accent);
-        box-shadow: none;
-        outline: none;
-      }
-      .menu-item:active {
-        transform: none;
-      }
-      .menu-item[aria-disabled="true"] {
-        opacity: 0.5;
-        pointer-events: none;
-      }
-      .menu-item.danger,
-      .menu-item.danger .icon {
-        color: var(--destructive);
-      }
-      .menu-item.danger:hover,
-      .menu-item.danger:focus-visible {
-        background: rgb(255 100 103 / 20%);
-      }
-      .menu-separator {
-        height: 1px;
-        margin: 4px -4px;
-        background: var(--border);
       }
 
       /* Logs page */
@@ -2096,46 +1931,6 @@
       }
 
       /* Dialog */
-      dialog {
-        flex-direction: column;
-        gap: 16px;
-        width: min(512px, calc(100% - 32px));
-        max-height: 90dvh;
-        padding: 24px;
-        overflow: auto;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        background: var(--background);
-        color: var(--foreground);
-        box-shadow: var(--shadow-lg);
-        opacity: 0;
-        transform: scale(0.95);
-        transition:
-          opacity var(--duration-ui) var(--ease-out),
-          transform var(--duration-ui) var(--ease-out),
-          display var(--duration-ui) allow-discrete,
-          overlay var(--duration-ui) allow-discrete;
-      }
-      dialog[open] {
-        display: flex;
-        opacity: 1;
-        transform: scale(1);
-      }
-      dialog::backdrop {
-        background: rgb(0 0 0 / 50%);
-        opacity: 0;
-        transition:
-          opacity var(--duration-ui) var(--ease-out),
-          display var(--duration-ui) allow-discrete,
-          overlay var(--duration-ui) allow-discrete;
-      }
-      dialog[open]::backdrop {
-        opacity: 1;
-      }
-      dialog:not([open]),
-      dialog:not([open])::backdrop {
-        pointer-events: none;
-      }
       .dialog-close {
         position: absolute;
         top: 16px;
@@ -2166,145 +1961,6 @@
       }
       .dialog-body > a.button {
         width: fit-content;
-      }
-      /* @ui-sdk/web primitives styled with the exact existing dashboard tokens. */
-      ui-dialog {
-        display: contents;
-      }
-      ui-dialog-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 40;
-        background: rgb(0 0 0 / 64%);
-        opacity: 1;
-        transition: opacity var(--duration-ui) var(--ease-out);
-      }
-      ui-dialog-backdrop[hidden] {
-        display: none;
-      }
-      ui-dialog-backdrop[data-starting-style],
-      ui-dialog-backdrop[data-ending-style] {
-        opacity: 0;
-      }
-      ui-dialog-content.ui-modal {
-        position: fixed;
-        inset: 0;
-        margin: auto;
-        z-index: 50;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        width: min(512px, calc(100% - 32px));
-        height: fit-content;
-        max-height: 90dvh;
-        padding: 24px;
-        overflow: auto;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        background: var(--background);
-        color: var(--foreground);
-        box-shadow: var(--shadow-lg);
-        opacity: 1;
-        transform: scale(1);
-        transition:
-          opacity var(--duration-ui) var(--ease-out),
-          transform var(--duration-ui) var(--ease-out);
-      }
-      ui-dialog-content.ui-modal[hidden] {
-        display: none;
-      }
-      ui-dialog-content.ui-modal[data-starting-style],
-      ui-dialog-content.ui-modal[data-ending-style] {
-        opacity: 0;
-        transform: scale(0.95);
-      }
-      ui-dialog-content.ui-modal.usage-dialog {
-        --pool-color: var(--provider-other);
-        width: min(760px, calc(100% - 32px));
-        max-height: 88dvh;
-      }
-      ui-dialog-content.ui-modal:focus {
-        outline: none;
-      }
-      ui-dialog-title {
-        display: block;
-        font-size: 18px;
-        line-height: 24px;
-        font-weight: 600;
-      }
-      ui-dialog-description {
-        display: block;
-        font-size: 14px;
-        color: var(--muted-foreground);
-      }
-      ui-dialog-close {
-        display: contents;
-      }
-      ui-segmented-control {
-        position: relative;
-        isolation: isolate;
-        display: inline-flex;
-        align-items: center;
-        flex-shrink: 0;
-        height: 36px;
-        padding: 3px;
-        gap: 2px;
-        border-radius: var(--radius-md);
-        background: var(--muted);
-      }
-      ui-segmented-control.sm {
-        height: 32px;
-      }
-      ui-segmented-control-indicator {
-        display: block;
-        position: absolute;
-        z-index: 0;
-        top: var(--segmented-control-indicator-top);
-        left: var(--segmented-control-indicator-left);
-        width: var(--segmented-control-indicator-width);
-        height: var(--segmented-control-indicator-height);
-        border-radius: var(--radius-sm);
-        background: var(--background);
-        pointer-events: none;
-        transition-property: top, left, width, height;
-        transition-duration: var(--duration-ui);
-        transition-timing-function: var(--ease-in-out);
-      }
-      ui-segmented-control-indicator[data-activation-direction="none"] {
-        transition: none;
-      }
-      ui-segmented-control-item {
-        position: relative;
-        z-index: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 30px;
-        padding: 0 10px;
-        border-radius: var(--radius-sm);
-        font-size: 14px;
-        font-weight: 500;
-        line-height: 1;
-        color: var(--muted-foreground);
-        cursor: pointer;
-        user-select: none;
-        transition: color var(--duration-fast) ease;
-      }
-      ui-segmented-control.sm ui-segmented-control-item {
-        height: 26px;
-        font-size: 13px;
-      }
-      ui-segmented-control-item:hover:not([data-disabled]),
-      ui-segmented-control-item[data-checked] {
-        color: var(--foreground);
-      }
-      ui-segmented-control-item:focus-visible {
-        outline: 2px solid var(--ring);
-        outline-offset: -2px;
-      }
-      ui-segmented-control-item[data-disabled] {
-        opacity: 0.45;
-        cursor: not-allowed;
       }
       .usage-dialog .dialog-header.usage-dialog-head {
         display: flex;
@@ -2388,11 +2044,6 @@
       }
 
       @starting-style {
-        dialog[open] {
-          opacity: 0;
-          transform: scale(0.95);
-        }
-        dialog[open]::backdrop,
         .nav-scrim {
           opacity: 0;
         }
@@ -2473,9 +2124,6 @@
           height: 40px;
           padding: 0;
         }
-        .provider-tabs button {
-          height: 40px;
-        }
         .controls {
           gap: 8px 12px;
         }
@@ -2486,17 +2134,6 @@
         }
         .accounts-window-toggle {
           margin-left: 0;
-        }
-        .segmented {
-          height: 40px;
-          padding: 2px;
-        }
-        .segmented button {
-          height: 36px;
-          padding: 0 12px;
-        }
-        .controls select {
-          height: 40px;
         }
         .controls .range-group {
           order: 1;
@@ -2525,14 +2162,6 @@
           flex-basis: 100%;
           max-width: none;
           margin: 4px 0 0;
-        }
-        .segmented.pool-windows {
-          height: 40px;
-          flex: 1 1 100%;
-        }
-        .segmented.pool-windows button {
-          flex: 1;
-          height: 36px;
         }
         .pool-total {
           gap: 16px;
