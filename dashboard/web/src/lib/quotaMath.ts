@@ -52,9 +52,35 @@ export function defaultWindowFor(
   );
 }
 
+export type AccountWindowPeriod = "5h" | "weekly";
+
 export function accountWindow(a: Account, metric: string): AccountWindowItem[] {
   const w = a.windows.find((win) => win.id === metric);
   return w ? [{ a, w }] : [];
+}
+
+export function accountWindowForPeriod(
+  a: Account,
+  period: AccountWindowPeriod,
+): QuotaWindow | undefined {
+  const target = period === "5h" ? 5 * 3600 : 7 * 86400;
+  if (a.provider === "antigravity") {
+    const gemini = a.windows.find(
+      (win) => /gemini/i.test(win.group || "") && win.period === target,
+    );
+    if (gemini) return gemini;
+  }
+  if (a.provider === "claude") {
+    const id = period === "5h" ? "five_hour" : "seven_day";
+    const exact = a.windows.find((win) => win.id === id);
+    if (exact) return exact;
+  }
+  if (a.provider === "codex") {
+    const id = period === "5h" ? "rate_limit:5h" : "rate_limit:7d";
+    const exact = a.windows.find((win) => win.id === id);
+    if (exact) return exact;
+  }
+  return a.windows.find((win) => win.period === target);
 }
 
 export function drainFor(

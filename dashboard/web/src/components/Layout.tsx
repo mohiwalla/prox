@@ -34,6 +34,7 @@ export function Layout({
     () => typeof window !== "undefined" && window.innerWidth <= 760,
   );
   const sidebarGroupRef = useRef<HTMLDivElement | null>(null);
+  const sidebarIndicatorRef = useRef<HTMLSpanElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
 
@@ -60,29 +61,35 @@ export function Layout({
     el.inert = isMobile && !navOpen;
   }, [isMobile, navOpen]);
 
-  // Sliding sidebar indicator matching dashboard.css [data-motion-indicator]
+  // Sliding sidebar indicator using GPU transform (avoids Chromium clip-path end-frame flicker)
   useLayoutEffect(() => {
     const group = sidebarGroupRef.current;
-    if (!group) return;
+    const indicator = sidebarIndicatorRef.current;
+    if (!group || !indicator) return;
+    let rafId: number | null = null;
     const measure = () => {
-      const active = group.querySelector<HTMLElement>(":scope > .active");
+      const active = group.querySelector<HTMLElement>(":scope > .sidebar-item.active");
       if (!active || !group.offsetWidth) return;
-      const x = active.offsetLeft;
-      const y = active.offsetTop;
-      const radius = parseFloat(getComputedStyle(active).borderRadius) || 0;
-      group.style.setProperty(
-        "--indicator-clip",
-        `inset(${y}px ${group.clientWidth - x - active.offsetWidth}px ${group.clientHeight - y - active.offsetHeight}px ${x}px round ${radius}px)`,
-      );
-      if (!group.hasAttribute("data-motion-indicator")) {
-        group.dataset.motionIndicator = "initial";
-        requestAnimationFrame(() => {
-          if (group.isConnected) group.dataset.motionIndicator = "ready";
+      indicator.style.width = `${active.offsetWidth}px`;
+      indicator.style.height = `${active.offsetHeight}px`;
+      indicator.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      if (!group.hasAttribute("data-sidebar-indicator")) {
+        group.dataset.sidebarIndicator = "initial";
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          if (group.isConnected) group.dataset.sidebarIndicator = "ready";
         });
       }
     };
     measure();
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(group);
     document.fonts?.ready.then(measure);
+    return () => {
+      observer?.disconnect();
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, [page, accountCount, navOpen]);
 
   function handleNavClick(e: React.MouseEvent<HTMLAnchorElement>, target: PageId) {
@@ -138,6 +145,11 @@ export function Layout({
         </div>
         <nav className="sidebar-content">
           <div className="sidebar-group" ref={sidebarGroupRef}>
+            <span
+              className="sidebar-indicator"
+              ref={sidebarIndicatorRef}
+              aria-hidden="true"
+            />
             <a
               className={`sidebar-item${page === "quotas" ? " active" : ""}`}
               href={pagePath("quotas")}

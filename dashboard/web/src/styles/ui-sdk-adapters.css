@@ -115,6 +115,11 @@
   background: transparent;
 }
 
+.filter-bar [data-slot="segmented-control"].provider-tabs {
+  margin: -4px;
+  max-width: calc(100% + 8px);
+}
+
 [data-slot="segmented-control-indicator"] {
   display: block;
   position: absolute;
