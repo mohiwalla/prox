@@ -3,6 +3,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Icon, ProviderIcon } from "../components/BrandSprite";
 import { MorphText } from "../components/MorphText";
 import { ProviderTabs, type ProviderTabOption } from "../components/ProviderTabs";
@@ -341,7 +342,6 @@ export function QuotasPage({
   showForecast,
   windows,
   onProviderChange,
-  onBurnChange,
   onHoursChange,
   onForecastChange,
   onWindowChange,
@@ -356,7 +356,6 @@ export function QuotasPage({
   showForecast: boolean;
   windows: Record<string, string>;
   onProviderChange: (p: string) => void;
-  onBurnChange: (b: number) => void;
   onHoursChange: (h: number) => void;
   onForecastChange: (show: boolean) => void;
   onWindowChange: (provider: string, windowId: string) => void;
@@ -381,41 +380,17 @@ export function QuotasPage({
         />
 
         <div className="filter-controls">
-          <div className="control-group burn-control">
-            <span className="toolbar-label">Burn</span>
-            <SegmentedControl
-              className="segmented"
-              aria-label="Burn rate lookback"
-              value={String(burn)}
-              onValueChange={(next) => {
-                const n = Number(next);
-                if (n) onBurnChange(n);
-              }}
-            >
-              <SegmentedControlIndicator />
-              {[1, 3, 6].map((h) => (
-                <SegmentedControlItem
-                  key={h}
-                  value={String(h)}
-                  data-burn={String(h)}
-                >
-                  {h}h
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
-
-          <label className="forecast-control">
-            Future usage{" "}
-            <select
+          <label className="forecast-control" htmlFor="forecast">
+            <span>Forecast</span>
+            <Switch
               id="forecast"
-              className="sm"
-              value={showForecast ? "on" : "off"}
-              onChange={(e) => onForecastChange(e.target.value === "on")}
+              className="switch"
+              checked={showForecast}
+              aria-label="Show forecast"
+              onCheckedChange={onForecastChange}
             >
-              <option value="on">Same as recent</option>
-              <option value="off">Hide forecast</option>
-            </select>
+              <SwitchThumb className="switch-thumb" />
+            </Switch>
           </label>
 
           <div className="control-group range-group">

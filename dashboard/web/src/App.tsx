@@ -35,11 +35,11 @@ import { LogsPage } from "./pages/LogsPage";
 import { QuotasPage } from "./pages/QuotasPage";
 
 const PREFS_KEY = "prox:prefs";
+const DEFAULT_BURN_HOURS = 6;
 
 interface Prefs {
   provider: string;
   hours: number;
-  burn: number;
   forecast: boolean;
   windows: Record<string, string>;
   accountsWindow: AccountWindowPeriod;
@@ -52,7 +52,6 @@ function loadPrefs(): Prefs {
   const defaults: Prefs = {
     provider: "all",
     hours: 24,
-    burn: 3,
     forecast: true,
     windows: {},
     accountsWindow: "5h",
@@ -67,7 +66,6 @@ function loadPrefs(): Prefs {
       defaults.provider = saved.provider;
     if ([24, 168, 336, 720, 2160].includes(saved.hours))
       defaults.hours = saved.hours;
-    if ([1, 3, 6].includes(saved.burn)) defaults.burn = saved.burn;
     if (typeof saved.forecast === "boolean") defaults.forecast = saved.forecast;
     if (saved.windows && typeof saved.windows === "object") {
       for (const [k, v] of Object.entries(saved.windows)) {
@@ -234,11 +232,13 @@ export function App() {
   // Expose debug helper matching legacy dashboard tests.
   useEffect(() => {
     (window as unknown as Record<string, unknown>).dashboard = {
-      state: { data, page, ...prefs },
+      state: { data, page, burn: DEFAULT_BURN_HOURS, ...prefs },
       parseHistory: (accounts: Account[], metric: string) =>
         data ? historyPoints(data, accounts, metric) : [],
       drainFor: (a: Account, metric: string, now?: number) =>
-        data ? drainFor(data, a, metric, prefs.burn, now ?? data.now) : null,
+        data
+          ? drainFor(data, a, metric, DEFAULT_BURN_HOURS, now ?? data.now)
+          : null,
       forecastPoints: (
         items: { a: Account; w: Account["windows"][number] }[],
         metric: string,
@@ -250,7 +250,7 @@ export function App() {
               data,
               items,
               metric,
-              prefs.burn,
+              DEFAULT_BURN_HOURS,
               prefs.forecast,
               now,
               end,
@@ -405,14 +405,13 @@ export function App() {
               provider={effectiveProvider}
               providerOptions={providerOptions}
               presentProviders={presentProviders}
-              burn={prefs.burn}
+              burn={DEFAULT_BURN_HOURS}
               hours={prefs.hours}
               showForecast={prefs.forecast}
               windows={prefs.windows}
               onProviderChange={(p) =>
                 setPrefs((prev) => ({ ...prev, provider: p }))
               }
-              onBurnChange={(b) => setPrefs((prev) => ({ ...prev, burn: b }))}
               onHoursChange={(h) => setPrefs((prev) => ({ ...prev, hours: h }))}
               onForecastChange={(f) =>
                 setPrefs((prev) => ({ ...prev, forecast: f }))
