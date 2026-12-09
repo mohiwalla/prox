@@ -1267,6 +1267,76 @@
         white-space: nowrap;
         font-size: 13px;
       }
+      @keyframes reset-gradient-shift {
+        0% {
+          background-position: 0% 50%, 0% 50%;
+        }
+        100% {
+          background-position: 0% 50%, 200% 50%;
+        }
+      }
+      @keyframes reset-shimmer {
+        0%,
+        70% {
+          transform: translateX(-160%) skewX(-18deg);
+        }
+        100% {
+          transform: translateX(260%) skewX(-18deg);
+        }
+      }
+      .tag.reset-count {
+        position: relative;
+        isolation: isolate;
+        gap: 5px;
+        padding: 2px 9px 2px 7px;
+        border: 1px solid transparent;
+        background:
+          linear-gradient(180deg, #212124, #141416) padding-box,
+          linear-gradient(
+            90deg,
+            rgb(251 191 36 / 55%),
+            rgb(244 114 182 / 55%),
+            rgb(192 132 252 / 55%),
+            rgb(56 189 248 / 55%),
+            rgb(74 222 128 / 55%),
+            rgb(251 191 36 / 55%)
+          )
+            border-box;
+        background-size: 100% 100%, 200% 100%;
+        color: var(--foreground);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 8%),
+          0 0 12px rgb(192 132 252 / 14%);
+        animation: reset-gradient-shift 5s linear infinite;
+      }
+      .tag.reset-count::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 55%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgb(255 255 255 / 12%),
+          transparent
+        );
+        pointer-events: none;
+        animation: reset-shimmer 4.5s ease-in-out infinite;
+      }
+      .tag.reset-count .confetti-icon {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tag.reset-count,
+        .tag.reset-count::after {
+          animation: none;
+        }
+        .tag.reset-count::after {
+          display: none;
+        }
+      }
       .account-status > .reset-count {
         flex-shrink: 0;
       }
