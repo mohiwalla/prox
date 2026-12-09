@@ -1230,7 +1230,7 @@
         margin-right: 4px;
       }
       .account-label,
-      .account-reason {
+      .account-reset {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1240,12 +1240,14 @@
       }
       .account-sub,
       .account-meta,
-      .account-reason {
+      .account-reset {
         flex-shrink: 0;
         color: var(--muted-foreground);
       }
-      .account-reason {
+      .account-reset {
         flex-shrink: 1;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
       }
       .account-quota {
         gap: 12px;

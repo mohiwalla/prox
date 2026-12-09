@@ -500,17 +500,38 @@ async function keysChecks(page, mock, until, url) {
     "Share-endpoint toolbar copy is removed",
   );
   assert.equal(
+    await page.locator(".account-row .account-reason").count(),
+    0,
+    "Inline status reason text is never shown on Accounts",
+  );
+  assert.equal(
     await page.evaluate(() =>
-      document.body.innerText.includes(
-        "The proxy selects this account automatically",
+      ["The proxy selects this account automatically", "Weekly limit exhausted."].some(
+        (text) => document.body.innerText.includes(text),
       ),
     ),
     false,
-    "Default ready status reason is removed",
+    "Status reason copy is removed from Accounts",
   );
   if (await page.locator('[data-accounts-window="weekly"]').count()) {
+    const readResets = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".account-row .account-reset")].map((el) =>
+          el.innerText.trim(),
+        ),
+      );
     await page.locator('[data-accounts-window="weekly"]').click();
+    const weeklyResets = await readResets();
+    assert.ok(
+      weeklyResets.every((t) => /^Resets in (<1m|\d+m|\d+h( \d+m)?|\d+d( \d+h)?)$/.test(t)),
+      `Unexpected weekly reset countdown format: ${JSON.stringify(weeklyResets)}`,
+    );
     await page.locator('[data-accounts-window="5h"]').click();
+    const fiveHourResets = await readResets();
+    assert.ok(
+      fiveHourResets.every((t) => /^Resets in (<1m|\d+m|\d+h( \d+m)?|\d+d( \d+h)?)$/.test(t)),
+      `Unexpected 5-hour reset countdown format: ${JSON.stringify(fiveHourResets)}`,
+    );
   }
   const labels = await page.evaluate(() => {
     const names = { codex: "Codex", antigravity: "Antigravity" };

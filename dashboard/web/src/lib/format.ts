@@ -98,6 +98,22 @@ export function relative(ts?: number): string {
     : `in ${Math.floor(h / 24)}d ${h % 24}h`;
 }
 
+export function resetCountdown(ts?: number, now = Date.now() / 1000): string {
+  if (!ts || ts <= now) return "";
+  const s = ts - now;
+  if (s < 60) return "Resets in <1m";
+  const m = Math.ceil(s / 60);
+  if (m < 60) return `Resets in ${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) {
+    const remM = m % 60;
+    return remM ? `Resets in ${h}h ${remM}m` : `Resets in ${h}h`;
+  }
+  const d = Math.floor(h / 24);
+  const remH = h % 24;
+  return remH ? `Resets in ${d}d ${remH}h` : `Resets in ${d}d`;
+}
+
 export function dateLabel(ts?: number, withTime = true): string {
   if (!ts) return "Unknown";
   return new Date(ts * 1000).toLocaleString(undefined, {
