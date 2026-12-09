@@ -302,14 +302,15 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 12%);
   cursor: pointer;
-  transition: background-color var(--duration-fast) ease;
+  transition: none;
 }
 
-[data-slot="switch"].switch:hover {
+[data-slot="switch"].switch:hover:not([data-checked]) {
   background: rgb(255 255 255 / 16%);
 }
 
-[data-slot="switch"].switch[data-checked] {
+[data-slot="switch"].switch[data-checked],
+[data-slot="switch"].switch[data-checked]:hover {
   background: var(--primary);
 }
 
@@ -329,9 +330,7 @@
   border-radius: 50%;
   background: var(--foreground);
   box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
-  transition:
-    transform var(--duration-ui) var(--ease-out),
-    background-color var(--duration-ui) ease;
+  transition: transform var(--duration-ui) var(--ease-out);
 }
 
 [data-slot="switch"].switch[data-checked] [data-slot="switch-thumb"].switch-thumb {

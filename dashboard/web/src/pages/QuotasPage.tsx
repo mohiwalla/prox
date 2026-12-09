@@ -1,3 +1,4 @@
+import { useDeferredValue } from "react";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -361,6 +362,7 @@ export function QuotasPage({
   onWindowChange: (provider: string, windowId: string) => void;
   onNavigateAccounts: () => void;
 }) {
+  const deferredForecast = useDeferredValue(showForecast);
   const restricted = data.accounts.filter((a) =>
     a.cooldowns.some((c) => c.reason === "model_not_supported"),
   );
@@ -380,7 +382,7 @@ export function QuotasPage({
         />
 
         <div className="filter-controls">
-          <label className="forecast-control" htmlFor="forecast">
+          <label className="forecast-control">
             <span>Forecast</span>
             <Switch
               id="forecast"
@@ -468,7 +470,7 @@ export function QuotasPage({
                 data={data}
                 hours={hours}
                 burn={burn}
-                showForecast={showForecast}
+                showForecast={deferredForecast}
               />
             ))}
           </section>
