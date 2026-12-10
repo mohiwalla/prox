@@ -179,19 +179,26 @@ export function AccountsPage({
               : { ...a, disabled: effectiveDisabled };
           const [tagLabel, tagTone] = status(displayAccount);
           const w = accountWindowForPeriod(a, accountWindow);
-          const quotaTitle = w
-            ? w.label
-            : a.windows.length
-              ? `No ${accountWindow === "5h" ? "5-hour" : "weekly"} limit on this plan`
-              : "Quota not measured yet";
+          // Quota checks stop once the grant is revoked, so the last reading is stale.
+          const staleQuota = a.requires_sign_in;
+          const quotaTitle = staleQuota
+            ? "Quota unknown until this account signs in again"
+            : w
+              ? w.label
+              : a.windows.length
+                ? `No ${accountWindow === "5h" ? "5-hour" : "weekly"} limit on this plan`
+                : "Quota not measured yet";
           const label = accountLabel(a, i);
           const sub = [planLabel(a.plan), pName(a.provider)]
             .filter((v, n, all) => Boolean(v) && all.indexOf(v) === n)
             .join(" · ");
           const reason = statusReason(displayAccount, data.now);
-          const resetText = resetCountdown(w?.reset_at, data.now);
-          const scale =
-            Math.max(0, Math.min(100, w?.remaining || 0)) / 100;
+          const resetText = staleQuota
+            ? ""
+            : resetCountdown(w?.reset_at, data.now);
+          const scale = staleQuota
+            ? 0
+            : Math.max(0, Math.min(100, w?.remaining || 0)) / 100;
 
           return (
             <article
@@ -212,11 +219,19 @@ export function AccountsPage({
                   <span style={{ transform: `scaleX(${scale})` }} />
                 </div>
                 <span className="quota-value" title={quotaTitle}>
-                  <MorphText text={w ? fmtPct(w.remaining) : "—"} />
+                  <MorphText
+                    text={w && !staleQuota ? fmtPct(w.remaining) : "—"}
+                  />
                 </span>
                 <span
                   className="account-meta"
-                  title={a.quota_error ? "Last known quota" : undefined}
+                  title={
+                    staleQuota
+                      ? "Last quota check before sign-in was lost"
+                      : a.quota_error
+                        ? "Last known quota"
+                        : undefined
+                  }
                 >
                   <MorphText text={age(a.quota_at)} />
                 </span>
