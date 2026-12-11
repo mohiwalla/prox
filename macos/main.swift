@@ -5,7 +5,6 @@ import Combine
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let popover = NSPopover()
-    private var keyMonitor: Any?
     private var observation: AnyCancellable?
     let model = Accounts(Dashboard(base: UserDefaults.standard.string(forKey: "DashboardURL")
         .flatMap { URL(string: $0) } ?? URL(string: "http://127.0.0.1:8318/dashboard")!))
@@ -30,10 +29,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 }
                 button?.toolTip = ([message ?? "Prox · \(period.rawValue) remaining"] + rows).joined(separator: "\n")
             }
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, self.popover.isShown else { return event }
+            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                .subtracting([.capsLock, .numericPad, .function])
+            if event.keyCode == 53, modifiers.isEmpty {
+                self.popover.close()
+            } else if modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "q" {
+                NSApp.terminate(nil)
+            } else {
+                return event
+            }
+            return nil
+        }
         button.target = self
         button.action = #selector(toggle)
         popover.behavior = .transient
-        popover.animates = false
         popover.contentSize = NSSize(width: 390, height: 580)
         popover.delegate = self
         popover.contentViewController = NSHostingController(rootView: AccountsView(model: model) { [weak self] in
@@ -51,16 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func popoverDidShow(_ notification: Notification) {
         popover.contentViewController?.view.window?.makeKey()
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.keyCode == 53, self.popover.isShown else { return event }
-            self.popover.close()
-            return nil
-        }
     }
 
-    func popoverDidClose(_ notification: Notification) {
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-        keyMonitor = nil
+    func applicationDidResignActive(_ notification: Notification) {
+        if popover.isShown { popover.close() }
     }
 
     @objc func toggle() {
@@ -80,4 +85,7 @@ let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
+#if POPOVER_TEST
+Task { @MainActor in await checkPopover(delegate) }
+#endif
 app.run()

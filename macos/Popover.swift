@@ -72,42 +72,6 @@ final class Accounts: ObservableObject {
     }
 }
 
-private final class OptionsButton: NSButton {
-    var openAccounts: (() -> Void)?
-
-    @objc func showOptions() {
-        let menu = NSMenu()
-        let open = menu.addItem(withTitle: "Open Accounts", action: #selector(openPage), keyEquivalent: "")
-        open.target = self
-        menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "Quit Prox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
-        let anchor = NSPoint(x: bounds.maxX - menu.size.width, y: isFlipped ? bounds.maxY + 3 : -3)
-        menu.popUp(positioning: nil, at: anchor, in: self)
-    }
-
-    @objc private func openPage() { openAccounts?() }
-}
-
-private struct Options: NSViewRepresentable {
-    let openAccounts: () -> Void
-
-    func makeNSView(context: Context) -> OptionsButton {
-        let button = OptionsButton()
-        button.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: "Options")
-        button.imagePosition = .imageOnly
-        button.isBordered = false
-        button.target = button
-        button.action = #selector(OptionsButton.showOptions)
-        button.toolTip = "Options"
-        return button
-    }
-
-    func updateNSView(_ button: OptionsButton, context: Context) {
-        button.openAccounts = openAccounts
-    }
-}
-
 struct QuotaRow: View {
     let account: Account
     let limit: Limit
@@ -159,7 +123,14 @@ struct AccountsView: View {
                         .rotationEffect(.degrees(Double(model.reloads) * 360))
                         .frame(width: 24, height: 24).contentShape(Rectangle())
                 }.help("Reload accounts").keyboardShortcut("r")
-                Options(openAccounts: openAccounts).frame(width: 24, height: 24)
+                Button(action: openAccounts) {
+                    Image(systemName: "arrow.up.right.square")
+                        .frame(width: 24, height: 24).contentShape(Rectangle())
+                }.accessibilityLabel("Open Accounts").help("Open Accounts in browser")
+                Button { NSApp.terminate(nil) } label: {
+                    Image(systemName: "power")
+                        .frame(width: 24, height: 24).contentShape(Rectangle())
+                }.accessibilityLabel("Quit Prox").help("Quit Prox (⌘Q)")
             }.buttonStyle(.plain)
             Picker("Quota period", selection: $model.period) {
                 ForEach(model.snapshot?.periods ?? [.five, .week], id: \.self) {
