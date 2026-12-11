@@ -84,6 +84,7 @@ struct Tests {
         precondition(snapshot.accounts.map(\.id) == ["test", "second", "first", "google"])
         let google = snapshot.accounts[3]
         precondition(google.visibleWindows.map(\.remaining) == [70, 55])
+        precondition(google.visibleWindows.allSatisfy { $0.title.isEmpty })
         precondition(Snapshot(accounts: [google], error: nil).periods == [.five, .week])
         precondition(account.visibleWindows.count == 3)
         precondition(account.windows.compactMap(\.range) == Period.allCases)

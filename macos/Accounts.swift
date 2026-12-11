@@ -22,7 +22,7 @@ struct Limit: Decodable {
 
     var title: String {
         label.components(separatedBy: " · ").filter {
-            !["5-hour limit", "Weekly limit", "Weekly", "Monthly limit", "Monthly"].contains($0)
+            !["5-hour limit", "Weekly limit", "Weekly", "Monthly limit", "Monthly", "Gemini"].contains($0)
         }.joined(separator: " · ")
     }
 }
