@@ -75,6 +75,7 @@ struct Tests {
         let dashboard = Dashboard(base: URL(string: "https://example.invalid/dashboard")!,
                                   session: URLSession(configuration: config))
         let model = Accounts(dashboard)
+        precondition(model.period == .week)
         model.refresh()
         while model.busy { await Task.yield() }
         let snapshot = model.snapshot!

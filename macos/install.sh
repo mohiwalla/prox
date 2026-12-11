@@ -11,6 +11,7 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 bundle="$build/Prox.app"
 mkdir -p "$bundle/Contents/MacOS" "$HOME/Applications"
+cp -R Resources "$bundle/Contents/"
 swiftc -swift-version 6 -target "$(uname -m)-apple-macos14.0" -O Accounts.swift Popover.swift main.swift -o "$bundle/Contents/MacOS/Prox"
 cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

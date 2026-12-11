@@ -4,7 +4,7 @@ import SwiftUI
 final class Accounts: ObservableObject {
     let dashboard: Dashboard
     @Published var snapshot: Snapshot?
-    @Published var period: Period = .five
+    @Published var period: Period = .week
     @Published private(set) var busy = false
     @Published var message: String?
     @Published var lastRead: Date?
@@ -51,7 +51,7 @@ final class Accounts: ObservableObject {
                     let result = try await dashboard.snapshot()
                     confirmed = result
                     lastRead = .now
-                    if !result.periods.contains(period) { period = .five }
+                    if !result.periods.contains(period) { period = .week }
                     if result.error?.isEmpty == false {
                         message = "Proxy unavailable. Showing last known usage."
                     } else if failed || changes.contains(where: { id, enabled in
@@ -79,16 +79,32 @@ struct QuotaRow: View {
     let account: Account
     let limit: Limit
 
+    private var providerColor: Color {
+        switch account.provider {
+        case "codex": .primary
+        case "claude": Color(red: 217/255, green: 119/255, blue: 87/255)
+        case "antigravity": Color(red: 49/255, green: 134/255, blue: 1)
+        default: .secondary
+        }
+    }
+
     var body: some View {
         let stale = account.stale(limit)
         HStack(spacing: 8) {
             if !limit.title.isEmpty {
                 Text(limit.title).lineLimit(1).help(limit.label)
             }
-            ProgressView(value: limit.remaining, total: 100)
-                .tint(stale ? Color.secondary : limit.remaining <= 10 ? .orange : .accentColor)
-                .frame(minWidth: 40)
-                .accessibilityLabel("Remaining")
+            GeometryReader { geometry in
+                Capsule().fill(.secondary.opacity(0.22))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(providerColor)
+                            .frame(width: geometry.size.width * min(100, max(0, limit.remaining)) / 100)
+                    }
+            }
+            .frame(minWidth: 40, maxWidth: .infinity, minHeight: 4, maxHeight: 4)
+            .accessibilityElement()
+            .accessibilityLabel("Remaining")
+            .accessibilityValue((limit.remaining / 100).formatted(.percent))
             Text(limit.remaining / 100, format: .percent.precision(.fractionLength(0...1)))
                 .fontWeight(.semibold).fixedSize()
             if stale {
@@ -106,17 +122,24 @@ struct QuotaRow: View {
 }
 
 struct AccountsView: View {
+    private static let marks = Dictionary(uniqueKeysWithValues:
+        ["prox", "codex", "claude", "antigravity"].compactMap { name -> (String, NSImage)? in
+            guard let url = Bundle.main.url(forResource: name, withExtension: name == "antigravity" ? "png" : "svg"),
+                  let image = NSImage(contentsOf: url) else { return nil }
+            image.isTemplate = name == "codex"
+            return (name, image)
+        })
+
     @ObservedObject var model: Accounts
     let openAccounts: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Text("Accounts").font(.headline)
-                if let accounts = model.snapshot?.accounts {
-                    Text("\(accounts.filter { !$0.disabled }.count) of \(accounts.count) on")
-                        .foregroundStyle(.secondary).font(.callout)
+                if let mark = Self.marks["prox"] {
+                    Image(nsImage: mark).resizable().frame(width: 26, height: 26).accessibilityHidden(true)
                 }
+                Text("prox").font(.system(size: 16, weight: .semibold))
                 Spacer()
                 Button {
                     withAnimation(.easeOut(duration: 0.4)) { model.reloads += 1 }
@@ -152,7 +175,7 @@ struct AccountsView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(snapshot.accounts) { account in
                             accountRow(account)
-                            Divider()
+                            if account.id != snapshot.accounts.last?.id { Divider() }
                         }
                     }.padding(.trailing, 8)
                 }
@@ -170,6 +193,10 @@ struct AccountsView: View {
         let limits = account.visibleWindows.filter { $0.range == model.period }
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
+                if let mark = Self.marks[account.provider] {
+                    Image(nsImage: mark).resizable().scaledToFit()
+                        .frame(width: 19, height: 19).accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(account.identity).fontWeight(.medium).lineLimit(1)
                         .truncationMode(.middle).help(account.identity)

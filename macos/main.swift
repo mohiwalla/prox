@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
@@ -10,6 +11,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         .flatMap { URL(string: $0) } ?? URL(string: "http://127.0.0.1:8318/dashboard")!))
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if Bundle.main.bundleIdentifier == "com.mohiwalla.prox.accounts",
+           SMAppService.mainApp.status != .enabled, SMAppService.mainApp.status != .requiresApproval {
+            do {
+                try SMAppService.mainApp.register()
+            } catch {
+                NSLog("Could not enable launch at login: %@", error.localizedDescription)
+            }
+        }
         guard let button = item.button else { return }
         button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "Prox accounts")
         button.toolTip = "Prox · Account usage"
@@ -79,6 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.contentViewController?.view.window?.makeKey()
         }
     }
+}
+
+if CommandLine.arguments.contains("--login-item-status") {
+    print(SMAppService.mainApp.status == .enabled ? "enabled" : "not enabled")
+    exit(0)
 }
 
 let app = NSApplication.shared

@@ -19,6 +19,9 @@ and opens `~/Applications/Prox.app`. Use the arrow to open Accounts in your brow
 Escape dismisses the popover. Press ⌘Q while it is open or click the power
 button to quit Prox.
 
+Prox starts on Weekly and registers to open at login on first launch. You can
+change this under System Settings → General → Login Items & Extensions.
+
 The app reads the existing dashboard snapshot every 30 seconds and on open.
 Reloading reads cached quotas without triggering new provider requests.
 
