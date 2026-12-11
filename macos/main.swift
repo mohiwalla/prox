@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     return
                 }
                 let rows = snapshot.accounts.map { account in
-                    let values = account.windows.filter { $0.range == period }.map { limit in
+                    let values = account.visibleWindows.filter { $0.range == period }.map { limit in
                         let title = limit.title.isEmpty ? "" : limit.title + " "
                         return title + (limit.remaining / 100).formatted(.percent) + (account.stale(limit) ? " (stale)" : "")
                     }

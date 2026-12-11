@@ -120,8 +120,12 @@ struct AccountsView: View {
                     model.refresh()
                 } label: {
                     Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 13))
+                        // Center the circular stroke, excluding the arrowhead above it.
+                        .offset(y: -1.5)
+                        .frame(width: 24, height: 24)
                         .rotationEffect(.degrees(Double(model.reloads) * 360))
-                        .frame(width: 24, height: 24).contentShape(Rectangle())
+                        .contentShape(Rectangle())
                 }.help("Reload accounts").keyboardShortcut("r")
                 Button(action: openAccounts) {
                     Image(systemName: "arrow.up.right.square")
@@ -167,7 +171,7 @@ struct AccountsView: View {
     }
 
     func accountRow(_ account: Account) -> some View {
-        let limits = account.windows.filter { $0.range == model.period }
+        let limits = account.visibleWindows.filter { $0.range == model.period }
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -186,7 +190,7 @@ struct AccountsView: View {
                     .help(account.disabled ? "Resume routing" : "Pause routing")
             }
             if limits.isEmpty {
-                Text(account.windows.isEmpty ? "Quota unavailable" : "No \(model.period.rawValue.lowercased()) limit reported")
+                Text(account.visibleWindows.isEmpty ? "Quota unavailable" : "No \(model.period.rawValue.lowercased()) limit reported")
                     .foregroundStyle(.secondary).font(.caption)
             }
             ForEach(limits.indices, id: \.self) { index in

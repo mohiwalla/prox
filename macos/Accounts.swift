@@ -6,6 +6,7 @@ enum Period: String, CaseIterable {
 
 struct Limit: Decodable {
     let label: String
+    let group: String?
     let remaining: Double
     let resetAt: Double?
     let period: Double?
@@ -35,6 +36,11 @@ struct Account: Decodable, Identifiable {
     let quotaError: String?
     let cooldownUntil: Double?
 
+    var visibleWindows: [Limit] {
+        guard provider == "antigravity" else { return windows }
+        return windows.filter { ($0.group ?? $0.label).localizedCaseInsensitiveContains("Gemini") }
+    }
+
     var identity: String { email.isEmpty ? name : email }
     var status: String? {
         if disabled { return "Paused" }
@@ -55,7 +61,7 @@ struct Snapshot: Decodable {
     let error: String?
 
     var periods: [Period] {
-        accounts.contains { $0.windows.contains { $0.range == .month } }
+        accounts.contains { $0.visibleWindows.contains { $0.range == .month } }
             ? Period.allCases : [.five, .week]
     }
 }

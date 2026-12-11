@@ -43,7 +43,13 @@ private final class Fixture: URLProtocol, @unchecked Sendable {
               "quota_at":1000,"windows":[
               {"period":18000,"label":"5-hour limit","remaining":82,"reset_at":1100},
               {"period":604800,"label":"Weekly limit","remaining":55},
-              {"period":2592000,"label":"Monthly limit","remaining":40}]}]}
+              {"period":2592000,"label":"Monthly limit","remaining":40}]},
+              {"id":"google","provider":"antigravity","name":"google","email":"",
+              "plan":"Pro","disabled":false,"unavailable":false,"requires_sign_in":false,"windows":[
+              {"period":18000,"group":"Gemini","label":"Gemini · 5-hour limit","remaining":70},
+              {"period":604800,"label":"Gemini · Weekly limit","remaining":55},
+              {"period":18000,"group":"Claude & GPT","label":"Claude & GPT · 5-hour limit","remaining":10},
+              {"period":2592000,"group":"Claude & GPT","label":"Claude & GPT · Monthly limit","remaining":5}]}]}
             """
         default: fatalError("Unexpected path")
         }
@@ -69,6 +75,10 @@ struct Tests {
         let snapshot = model.snapshot!
         let account = snapshot.accounts[0]
         precondition(snapshot.periods == Period.allCases)
+        let google = snapshot.accounts[1]
+        precondition(google.visibleWindows.map(\.remaining) == [70, 55])
+        precondition(Snapshot(accounts: [google], error: nil).periods == [.five, .week])
+        precondition(account.visibleWindows.count == 3)
         precondition(account.windows.compactMap(\.range) == Period.allCases)
         precondition(!account.stale(account.windows[0], now: 1050))
         precondition(account.stale(account.windows[0], now: 1101))
