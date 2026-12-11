@@ -153,13 +153,6 @@ struct AccountsView: View {
                         }
                     }.padding(.trailing, 8)
                 }
-                HStack {
-                    Text("Remaining · Time to reset")
-                    Spacer()
-                    if let last = model.lastRead {
-                        Text("Read \(last.formatted(date: .omitted, time: .shortened))")
-                    }
-                }.font(.caption).foregroundStyle(.secondary)
             } else if model.busy {
                 ProgressView().controlSize(.small)
             } else if model.message == nil {
