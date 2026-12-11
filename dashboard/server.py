@@ -677,7 +677,7 @@ class Hub:
 
     def refresh_one(self, raw, observed_at=None):
         idx = raw["auth_index"]
-        if raw.get("disabled") or raw.get("provider") not in QUOTA_PROVIDERS:
+        if raw.get("provider") not in QUOTA_PROVIDERS:
             return
         interval = QUOTA_MIN_INTERVAL.get(raw["provider"])
         if interval:

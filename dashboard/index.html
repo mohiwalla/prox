@@ -3804,7 +3804,7 @@
       // Providers that have at least one account, in picker order.
       const presentProviders = () =>
         Object.keys(PROVIDERS).filter((p) =>
-          (state.data?.accounts || []).some((a) => a.provider === p),
+          filteredAccounts(p).length > 0,
         );
       const providerIcon = (p) =>
         `<span class="provider-icon" aria-hidden="true"><svg><use href="#brand-${PROVIDERS[p]?.mark || "codex"}"/></svg></span>`;
@@ -4142,7 +4142,7 @@
       }
       function filteredAccounts(provider = state.provider) {
         return (state.data?.accounts || []).filter(
-          (a) => provider === "all" || a.provider === provider,
+          (a) => (state.page !== "quotas" || !a.disabled) && (provider === "all" || a.provider === provider),
         );
       }
       function tabs() {
@@ -4532,7 +4532,10 @@
         );
       }
       function quotaPage() {
-        const restricted = state.data.accounts.filter((a) =>
+        const active = filteredAccounts("all");
+        if (!active.length)
+          return '<div class="state-card"><h2>All accounts are paused</h2><p>Quota tracking continues. Resume an account to see its chart.</p><button class="primary" data-go="accounts">View accounts</button></div>';
+        const restricted = active.filter((a) =>
           a.cooldowns.some((c) => c.reason === "model_not_supported"),
         );
         return `${tabs()}<div class="controls"><div class="segmented" role="group" aria-label="Chart metric"><button data-view="remaining" ${choice(state.view === "remaining")}>Remaining</button><button data-view="drain" ${choice(state.view === "drain")}>Drain rate</button></div><div class="control-group burn-control"><span class="toolbar-label">Burn</span><div class="segmented" role="group" aria-label="Burn rate lookback">${[1, 3, 6].map((h) => `<button data-burn="${h}" ${choice(state.burn === h)}>${h}h</button>`).join("")}</div></div><label class="forecast-control">Future usage <select id="forecast" class="sm"><option value="on" ${state.forecast ? "selected" : ""}>Same as recent</option><option value="off" ${!state.forecast ? "selected" : ""}>Hide forecast</option></select></label><div class="control-group range-group"><div class="segmented" role="group" aria-label="Chart time range">${[
