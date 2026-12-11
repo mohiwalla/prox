@@ -5,40 +5,106 @@ final class Accounts: ObservableObject {
     let dashboard: Dashboard
     @Published var snapshot: Snapshot?
     @Published var period: Period = .five
-    @Published var busy = false
+    @Published private(set) var busy = false
     @Published var message: String?
     @Published var lastRead: Date?
+    @Published var reloads = 0
+    private var pending: [String: Bool] = [:]
+    private var confirmed: Snapshot?
 
     init(_ dashboard: Dashboard) { self.dashboard = dashboard }
 
-    func refresh(change: (id: String, enabled: Bool)? = nil) {
+    // Keep the latest intent visible while older writes and reads finish.
+    private func display() {
+        guard let confirmed else { return }
+        var rows = confirmed.accounts
+        for index in rows.indices {
+            if let enabled = pending[rows[index].id] {
+                rows[index].disabled = !enabled
+            }
+        }
+        snapshot = Snapshot(accounts: rows, error: confirmed.error)
+    }
+
+    func setEnabled(_ enabled: Bool, id: String) {
+        pending[id] = enabled
+        display()
+        refresh()
+    }
+
+    func refresh() {
         guard !busy else { return }
         busy = true
         Task {
             defer { busy = false }
-            var failed = false
-            if let change {
-                do { try await dashboard.setEnabled(change.enabled, id: change.id) }
-                catch { failed = true }
-            }
-            do {
-                let result = try await dashboard.snapshot()
-                snapshot = result
-                lastRead = .now
-                if !result.periods.contains(period) { period = .five }
-                if result.error?.isEmpty == false {
-                    message = "Proxy unavailable. Showing last known usage."
-                } else if let change, failed || result.accounts.first(where: { $0.id == change.id })?.disabled != !change.enabled {
-                    message = "Couldn’t confirm the change. Check the switch and retry."
-                } else {
-                    message = nil
+            repeat {
+                let changes = pending
+                var failed = false
+                for (id, enabled) in changes {
+                    do { try await dashboard.setEnabled(enabled, id: id) }
+                    catch { failed = true }
                 }
-            } catch {
-                lastRead = nil
-                message = change == nil ? "Can’t update accounts. Check Tailscale and retry." :
-                    "Change unconfirmed. Refresh to check account status."
-            }
+                do {
+                    let result = try await dashboard.snapshot()
+                    confirmed = result
+                    lastRead = .now
+                    if !result.periods.contains(period) { period = .five }
+                    if result.error?.isEmpty == false {
+                        message = "Proxy unavailable. Showing last known usage."
+                    } else if failed || changes.contains(where: { id, enabled in
+                        result.accounts.first { $0.id == id }?.disabled != !enabled
+                    }) {
+                        message = "Couldn’t confirm the change. Check the switch and retry."
+                    } else {
+                        message = nil
+                    }
+                } catch {
+                    lastRead = nil
+                    message = changes.isEmpty ? "Can’t update accounts. Check Tailscale and retry." :
+                        "Change unconfirmed. Refresh to check account status."
+                }
+                for (id, enabled) in changes where pending[id] == enabled {
+                    pending.removeValue(forKey: id)
+                }
+                display()
+            } while !pending.isEmpty
         }
+    }
+}
+
+private final class OptionsButton: NSButton {
+    var openAccounts: (() -> Void)?
+
+    @objc func showOptions() {
+        let menu = NSMenu()
+        let open = menu.addItem(withTitle: "Open Accounts", action: #selector(openPage), keyEquivalent: "")
+        open.target = self
+        menu.addItem(.separator())
+        let quit = menu.addItem(withTitle: "Quit Prox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.target = NSApp
+        let anchor = NSPoint(x: bounds.maxX - menu.size.width, y: isFlipped ? bounds.maxY + 3 : -3)
+        menu.popUp(positioning: nil, at: anchor, in: self)
+    }
+
+    @objc private func openPage() { openAccounts?() }
+}
+
+private struct Options: NSViewRepresentable {
+    let openAccounts: () -> Void
+
+    func makeNSView(context: Context) -> OptionsButton {
+        let button = OptionsButton()
+        button.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: "Options")
+        button.imagePosition = .imageOnly
+        button.isBordered = false
+        button.target = button
+        button.action = #selector(OptionsButton.showOptions)
+        button.toolTip = "Options"
+        return button
+    }
+
+    func updateNSView(_ button: OptionsButton, context: Context) {
+        button.openAccounts = openAccounts
     }
 }
 
@@ -74,6 +140,7 @@ struct QuotaRow: View {
 
 struct AccountsView: View {
     @ObservedObject var model: Accounts
+    let openAccounts: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
@@ -84,15 +151,15 @@ struct AccountsView: View {
                         .foregroundStyle(.secondary).font(.callout)
                 }
                 Spacer()
-                Button { model.refresh() } label: {
+                Button {
+                    withAnimation(.easeOut(duration: 0.4)) { model.reloads += 1 }
+                    model.refresh()
+                } label: {
                     Image(systemName: "arrow.clockwise")
-                }.disabled(model.busy).help("Reload accounts")
-                Menu {
-                    Link("Open Accounts", destination: model.dashboard.base.appending(path: "accounts"))
-                    Divider()
-                    Button("Quit Prox") { NSApp.terminate(nil) }.keyboardShortcut("q")
-                } label: { Image(systemName: "ellipsis.circle") }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                        .rotationEffect(.degrees(Double(model.reloads) * 360))
+                        .frame(width: 24, height: 24).contentShape(Rectangle())
+                }.help("Reload accounts").keyboardShortcut("r")
+                Options(openAccounts: openAccounts).frame(width: 24, height: 24)
             }.buttonStyle(.plain)
             Picker("Quota period", selection: $model.period) {
                 ForEach(model.snapshot?.periods ?? [.five, .week], id: \.self) {
@@ -142,9 +209,9 @@ struct AccountsView: View {
                 Spacer()
                 Toggle("Use \(account.identity) for requests", isOn: Binding(
                     get: { !account.disabled },
-                    set: { model.refresh(change: (account.id, $0)) }
+                    set: { model.setEnabled($0, id: account.id) }
                 )).labelsHidden().toggleStyle(.switch).controlSize(.small)
-                    .disabled(model.busy || model.lastRead == nil || model.snapshot?.error?.isEmpty == false)
+                    .disabled(model.lastRead == nil || model.snapshot?.error?.isEmpty == false)
                     .help(account.disabled ? "Resume routing" : "Pause routing")
             }
             if limits.isEmpty {

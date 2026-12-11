@@ -28,7 +28,8 @@ struct Limit: Decodable {
 
 struct Account: Decodable, Identifiable {
     let id, provider, email, name, plan: String
-    let disabled, requiresSignIn, unavailable: Bool
+    var disabled: Bool
+    let requiresSignIn, unavailable: Bool
     let windows: [Limit]
     let quotaAt: Double?
     let quotaError: String?

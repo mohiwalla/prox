@@ -2,6 +2,7 @@ import Foundation
 import os
 
 private final class Fixture: URLProtocol, @unchecked Sendable {
+    static let reject = OSAllocatedUnfairLock(initialState: false)
     static let disabled = OSAllocatedUnfairLock(initialState: false)
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -28,6 +29,10 @@ private final class Fixture: URLProtocol, @unchecked Sendable {
             }
             let change = try! JSONDecoder().decode(Change.self, from: data)
             precondition(change.id == "test")
+            if Self.reject.withLock({ $0 }) {
+                client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+                return
+            }
             Self.disabled.withLock { $0 = change.disabled }
             body = #"{"ok":true}"#
         case "/dashboard/api/snapshot":
@@ -70,10 +75,22 @@ struct Tests {
         precondition(account.stale(account.windows[1], now: 2000))
         precondition(Snapshot(accounts: [], error: nil).periods == [.five, .week])
         for enabled in [false, true] {
-            model.refresh(change: (account.id, enabled))
+            model.refresh()
+            model.setEnabled(enabled, id: account.id)
+            precondition(model.snapshot!.accounts[0].disabled == !enabled)
+            precondition(model.lastRead != nil)
             while model.busy { await Task.yield() }
             precondition(model.message == nil && model.snapshot!.accounts[0].disabled == !enabled)
         }
-        print("Quota periods, stale readings, pause and resume passed")
+        model.setEnabled(false, id: account.id)
+        model.setEnabled(true, id: account.id)
+        while model.busy { await Task.yield() }
+        precondition(!model.snapshot!.accounts[0].disabled && !Fixture.disabled.withLock { $0 })
+        Fixture.reject.withLock { $0 = true }
+        model.setEnabled(false, id: account.id)
+        precondition(model.snapshot!.accounts[0].disabled)
+        while model.busy { await Task.yield() }
+        precondition(!model.snapshot!.accounts[0].disabled && model.message != nil)
+        print("Quota periods, stale readings, overlapping refresh, switch reversal and rollback passed")
     }
 }
