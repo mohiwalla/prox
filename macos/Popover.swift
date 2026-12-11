@@ -17,7 +17,10 @@ final class Accounts: ObservableObject {
     // Keep the latest intent visible while older writes and reads finish.
     private func display() {
         guard let confirmed else { return }
-        var rows = confirmed.accounts
+        let priority = ["codex": 0, "claude": 1, "antigravity": 2]
+        var rows = confirmed.accounts.sorted {
+            priority[$0.provider, default: 3] < priority[$1.provider, default: 3]
+        }
         for index in rows.indices {
             if let enabled = pending[rows[index].id] {
                 rows[index].disabled = !enabled

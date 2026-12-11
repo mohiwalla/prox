@@ -38,7 +38,10 @@ private final class Fixture: URLProtocol, @unchecked Sendable {
         case "/dashboard/api/snapshot":
             precondition(url.query == "hours=1")
             body = """
-            {"accounts":[{"id":"test","provider":"codex","name":"account","email":"",
+            {"accounts":[
+              {"id":"second","provider":"claude","name":"second","email":"",
+              "plan":"Test","disabled":false,"unavailable":false,"requires_sign_in":false,"windows":[]},
+              {"id":"test","provider":"codex","name":"account","email":"",
               "plan":"Test","disabled":\(Self.disabled.withLock { $0 }),"unavailable":false,"requires_sign_in":false,
               "quota_at":1000,"windows":[
               {"period":18000,"label":"5-hour limit","remaining":82,"reset_at":1100},
@@ -49,7 +52,9 @@ private final class Fixture: URLProtocol, @unchecked Sendable {
               {"period":18000,"group":"Gemini","label":"Gemini · 5-hour limit","remaining":70},
               {"period":604800,"label":"Gemini · Weekly limit","remaining":55},
               {"period":18000,"group":"Claude & GPT","label":"Claude & GPT · 5-hour limit","remaining":10},
-              {"period":2592000,"group":"Claude & GPT","label":"Claude & GPT · Monthly limit","remaining":5}]}]}
+              {"period":2592000,"group":"Claude & GPT","label":"Claude & GPT · Monthly limit","remaining":5}]},
+              {"id":"first","provider":"claude","name":"first","email":"",
+              "plan":"Test","disabled":false,"unavailable":false,"requires_sign_in":false,"windows":[]}]}
             """
         default: fatalError("Unexpected path")
         }
@@ -75,7 +80,8 @@ struct Tests {
         let snapshot = model.snapshot!
         let account = snapshot.accounts[0]
         precondition(snapshot.periods == Period.allCases)
-        let google = snapshot.accounts[1]
+        precondition(snapshot.accounts.map(\.id) == ["test", "second", "first", "google"])
+        let google = snapshot.accounts[3]
         precondition(google.visibleWindows.map(\.remaining) == [70, 55])
         precondition(Snapshot(accounts: [google], error: nil).periods == [.five, .week])
         precondition(account.visibleWindows.count == 3)
