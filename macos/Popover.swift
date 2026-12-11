@@ -122,9 +122,10 @@ struct QuotaRow: View {
 }
 
 struct AccountsView: View {
+    // CoreSVG misrenders the Codex cutouts and Antigravity mask. Use raster exports for those marks.
     private static let marks = Dictionary(uniqueKeysWithValues:
         ["prox", "codex", "claude", "antigravity"].compactMap { name -> (String, NSImage)? in
-            guard let url = Bundle.main.url(forResource: name, withExtension: name == "antigravity" ? "png" : "svg"),
+            guard let url = Bundle.main.url(forResource: name, withExtension: ["antigravity", "codex"].contains(name) ? "png" : "svg"),
                   let image = NSImage(contentsOf: url) else { return nil }
             image.isTemplate = name == "codex"
             return (name, image)
