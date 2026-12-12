@@ -22,14 +22,36 @@ button to quit prox.
 prox starts on Weekly and registers to open at login on first launch. You can
 change this under System Settings → General → Login Items & Extensions.
 
-The app reads the existing dashboard snapshot every 30 seconds and on open.
+The menu bar app reads the dashboard snapshot every 30 seconds and on open.
 Reloading reads cached quotas without triggering new provider requests.
+
+## Desktop and Notification Center
+
+After installation, right-click the desktop and choose **Edit Widgets**, or
+open Notification Center and click **Edit Widgets**. Search for **prox** and
+drag a widget to either location. Click it to open the accounts popover.
+
+The medium size shows weekly balances. The large size adds the five-hour
+column and a monthly column when applicable. Both show up to ten accounts,
+including paused ones. A dash means the limit is unavailable or out of date.
+The gallery uses sample accounts. The installed widget shows the part of
+each email before the @ sign, so consider who can see your desktop.
+
+The widget reads the same dashboard independently. The installer copies
+the dashboard root URL into the signed extension. Use HTTPS or a loopback
+address without credentials or query parameters. Reinstall to change it.
+WidgetKit schedules updates. The widget requests a refresh after 15 minutes
+and displays the last check time. macOS can defer the refresh.
+
+## Verification
 
 Run the offline checks from this directory:
 
 ```sh
 swiftc -swift-version 6 Accounts.swift Brand.swift Popover.swift Tests.swift -o /tmp/prox-tests
 /tmp/prox-tests
+swiftc -swift-version 6 Accounts.swift WidgetData.swift WidgetTests.swift -o /tmp/prox-widget-tests
+/tmp/prox-widget-tests
 ```
 
 To check the native interactions in a signed-in Mac desktop session, run:

@@ -6,12 +6,12 @@ extension WidgetData: TimelineEntry {}
 struct QuotaProvider: TimelineProvider {
     func placeholder(in context: Context) -> WidgetData { .sample }
 
-    func getSnapshot(in context: Context, completion: @escaping (WidgetData) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (WidgetData) -> Void) {
         if context.isPreview { completion(.sample) }
         else { Task { completion(await load()) } }
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<WidgetData>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<WidgetData>) -> Void) {
         Task {
             let entry = await load()
             let interval: TimeInterval = entry.message == nil ? 900 : 300
