@@ -1,4 +1,4 @@
-# Prox for macOS
+# prox for macOS
 
 The menu bar gauge shows remaining quota on hover. Click it to choose a period,
 see reset times, or pause and resume an account for everyone using the proxy.
@@ -15,11 +15,11 @@ Use the dashboard root without `/accounts`. The Mac must already have access to
 the dashboard API through an authorized Tailscale connection. Browser cookies
 are separate. The app stores only the dashboard URL in preferences. Rerun the
 installer without an argument to keep that URL. By default it signs locally
-and opens `~/Applications/Prox.app`. Use the arrow to open Accounts in your browser.
+and opens `~/Applications/prox.app`. Use the arrow to open Accounts in your browser.
 Escape dismisses the popover. Press ⌘Q while it is open or click the power
-button to quit Prox.
+button to quit prox.
 
-Prox starts on Weekly and registers to open at login on first launch. You can
+prox starts on Weekly and registers to open at login on first launch. You can
 change this under System Settings → General → Login Items & Extensions.
 
 The app reads the existing dashboard snapshot every 30 seconds and on open.
