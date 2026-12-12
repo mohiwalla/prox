@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 @MainActor
 final class Accounts: ObservableObject {
@@ -46,6 +47,9 @@ final class Accounts: ObservableObject {
                 do {
                     let result = try await dashboard.snapshot()
                     confirmed = result
+                    if !changes.isEmpty && Bundle.main.bundleIdentifier == "com.mohiwalla.prox.accounts" {
+                        WidgetCenter.shared.reloadTimelines(ofKind: "prox.quotas")
+                    }
                     lastRead = .now
                     if !result.periods.contains(period) { period = .week }
                     if result.error?.isEmpty == false {

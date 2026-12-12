@@ -121,7 +121,7 @@ struct QuotaWidgetView: View {
                     Capsule().fill(.secondary.opacity(0.2))
                         .overlay(alignment: .leading) {
                             Capsule().fill(account.providerColor)
-                                .frame(width: geometry.size.width * (remaining ?? 0) / 100)
+                                .frame(width: geometry.size.width * min(100, max(0, remaining ?? 0)) / 100)
                         }
                 }
                 .frame(height: 4)

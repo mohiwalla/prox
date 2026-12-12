@@ -6,6 +6,7 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let popover = NSPopover()
+    private var showOnLaunch = false
     private var observation: AnyCancellable?
     let model = Accounts(Dashboard(base: UserDefaults.standard.string(forKey: "DashboardURL")
         .flatMap { URL(string: $0) } ?? URL(string: "http://127.0.0.1:8318/dashboard")!))
@@ -61,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.close()
             NSWorkspace.shared.open(model.dashboard.base.appending(path: "accounts"))
         })
-        model.refresh()
+        if showOnLaunch { toggle() } else { model.refresh() }
         Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 if let self { self.model.refresh() }
@@ -79,6 +80,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard urls.contains(where: { $0.scheme == "prox-accounts" && $0.host == "show" }) else { return }
+        // Launch Services can deliver the widget URL before the popover is set up.
+        guard popover.contentViewController != nil else {
+            showOnLaunch = true
+            return
+        }
         if !popover.isShown { toggle() }
     }
 

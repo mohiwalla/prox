@@ -21,16 +21,22 @@ func checkPopover(_ delegate: AppDelegate) async {
 
     await waitFor("launch") { delegate.item.button?.target === delegate && delegate.item.button?.window?.isVisible == true }
     try? await Task.sleep(for: .milliseconds(500))
-    for action in ["Escape", "deactivation", "status item", "quit"] {
+    for action in ["Escape", "deactivation", "status item", "widget", "quit"] {
         precondition(popover.animates)
-        delegate.item.button!.performClick(nil)
+        if action == "widget" {
+            let url = URL(string: "prox-accounts://show")!
+            delegate.application(NSApp, open: [url])
+            delegate.application(NSApp, open: [url])
+        } else {
+            delegate.item.button!.performClick(nil)
+        }
         await waitFor("focus") {
             popover.isShown && NSApp.isActive && popover.contentViewController?.view.window?.isKeyWindow == true
         }
         try? await Task.sleep(for: .milliseconds(400))
         NSLog("Testing \(action)")
         switch action {
-        case "Escape": send("\u{1b}", code: 53)
+        case "Escape", "widget": send("\u{1b}", code: 53)
         case "deactivation": NSApp.deactivate()
         case "status item": delegate.item.button!.performClick(nil)
         default:
