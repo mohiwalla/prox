@@ -38,7 +38,6 @@ struct QuotaWidgetView: View {
                     Image(nsImage: mark).resizable().frame(width: 18, height: 18)
                 }
                 Text("prox").font(.headline)
-                Text(compact ? "Weekly" : "Remaining").foregroundStyle(.secondary)
                 Spacer()
                 if entry.overflow > 0 { Text("+\(entry.overflow) more") }
                 Text(entry.checkedAt, style: .time).monospacedDigit().foregroundStyle(.secondary)
