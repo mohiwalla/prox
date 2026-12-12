@@ -131,6 +131,7 @@ struct AccountsView: View {
             return (name, image)
         })
 
+    private let inset: CGFloat = 16
     @ObservedObject var model: Accounts
     let openAccounts: () -> Void
 
@@ -178,15 +179,17 @@ struct AccountsView: View {
                             accountRow(account)
                             if account.id != snapshot.accounts.last?.id { Divider() }
                         }
-                    }.padding(.trailing, 8)
+                    }
                 }
+                .contentMargins(.horizontal, inset, for: .scrollContent)
+                .padding(.horizontal, -inset)
             } else if model.busy {
                 ProgressView().controlSize(.small)
             } else if model.message == nil {
                 Text("No accounts").foregroundStyle(.secondary)
             }
         }
-        .padding(16).frame(width: 390)
+        .padding(inset).frame(width: 390)
         .frame(height: 580, alignment: .top)
     }
 
