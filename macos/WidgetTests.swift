@@ -26,6 +26,12 @@ struct WidgetTests {
         precondition(fresh.periods == Period.allCases)
         precondition(fresh.remaining(fresh.accounts[0], .month) == 43)
         precondition(fresh.remaining(fresh.accounts[1], .week) == 0)
+        let entries = fresh.timeline
+        precondition(entries.map { $0.date.timeIntervalSince1970 } == [1050, 1100, 1901])
+        precondition(entries.allSatisfy { $0.checkedAt == fresh.date })
+        precondition(entries[1].remaining(fresh.accounts[1], .week) == nil)
+        precondition(entries[1].remaining(fresh.accounts[0], .month) == 43)
+        precondition(entries[2].remaining(fresh.accounts[0], .month) == nil)
         let stale = WidgetData(snapshot: snapshot, date: Date(timeIntervalSince1970: 1101))
         precondition(stale.remaining(stale.accounts[1], .week) == nil)
         let extra = WidgetData(snapshot: Snapshot(accounts: snapshot.accounts + data.accounts, error: nil))

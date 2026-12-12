@@ -1,7 +1,8 @@
 import Foundation
 
 struct WidgetData {
-    let date: Date
+    private(set) var date: Date
+    let checkedAt: Date
     let accounts: [Account]
     let periods: [Period]
     let overflow: Int
@@ -9,6 +10,7 @@ struct WidgetData {
 
     init(snapshot: Snapshot?, date: Date = .now) {
         self.date = date
+        checkedAt = date
         let rows = snapshot?.orderedAccounts ?? []
         accounts = Array(rows.prefix(10))
         overflow = rows.count - accounts.count
@@ -19,6 +21,26 @@ struct WidgetData {
             message = "No accounts"
         } else {
             message = nil
+        }
+    }
+
+    // Expire readings even when WidgetKit defers the next network request.
+    var timeline: [WidgetData] {
+        var deadlines = Set<Date>()
+        for account in accounts {
+            guard let measured = account.quotaAt else { continue }
+            for period in periods {
+                guard let limit = account.visibleWindows.first(where: { $0.range == period }),
+                      !account.stale(limit, now: date.timeIntervalSince1970) else { continue }
+                let expiry = measured + 901
+                let reset = limit.resetAt.flatMap { $0 > measured ? $0 : nil }
+                deadlines.insert(Date(timeIntervalSince1970: min(expiry, reset ?? expiry)))
+            }
+        }
+        return [self] + deadlines.sorted().map { deadline in
+            var entry = self
+            entry.date = deadline
+            return entry
         }
     }
 

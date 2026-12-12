@@ -15,7 +15,7 @@ struct QuotaProvider: TimelineProvider {
         Task {
             let entry = await load()
             let interval: TimeInterval = entry.message == nil ? 900 : 300
-            completion(Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(interval))))
+            completion(Timeline(entries: entry.timeline, policy: .after(entry.date.addingTimeInterval(interval))))
         }
     }
 
@@ -41,7 +41,7 @@ struct QuotaWidgetView: View {
                 Text(compact ? "Weekly" : "Remaining").foregroundStyle(.secondary)
                 Spacer()
                 if entry.overflow > 0 { Text("+\(entry.overflow) more") }
-                Text(entry.date, style: .time).monospacedDigit().foregroundStyle(.secondary)
+                Text(entry.checkedAt, style: .time).monospacedDigit().foregroundStyle(.secondary)
             }
             if entry.accounts.isEmpty {
                 Spacer()

@@ -44,12 +44,13 @@ final class Accounts: ObservableObject {
                 for (id, enabled) in changes {
                     try? await dashboard.setEnabled(enabled, id: id)
                 }
+                // A write can succeed even if the confirmation read fails.
+                if !changes.isEmpty && Bundle.main.bundleIdentifier == "com.mohiwalla.prox.accounts" {
+                    WidgetCenter.shared.reloadTimelines(ofKind: "prox.quotas")
+                }
                 do {
                     let result = try await dashboard.snapshot()
                     confirmed = result
-                    if !changes.isEmpty && Bundle.main.bundleIdentifier == "com.mohiwalla.prox.accounts" {
-                        WidgetCenter.shared.reloadTimelines(ofKind: "prox.quotas")
-                    }
                     lastRead = .now
                     if !result.periods.contains(period) { period = .week }
                     if result.error?.isEmpty == false {
