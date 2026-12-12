@@ -202,6 +202,35 @@ async function keysChecks(page, mock, until, url) {
         body: fs.readFileSync(path.join(__dirname, "index.html"), "utf8"),
       }),
     );
+  // Run against the served UI without signing in or changing a real account.
+  if (process.env.DASHBOARD_ONLY === "paused") {
+    const now = Date.now() / 1000;
+    const accounts = ["active", "paused"].map((id) => ({
+      id, email: id + "@example.com", provider: "codex", plan: "plus",
+      disabled: id === "paused", cooldowns: [], success: 0, quota_at: now,
+      windows: [{ id: "short", label: "5-hour limit", remaining: 75, period: 18000 }],
+    }));
+    await mock("**/dashboard/api/session", { authenticated: true, tailnet: true });
+    await mock("**/dashboard/api/snapshot**", { now, accounts, history: [], refreshing: false });
+    await page.goto(url);
+    await page.locator('.account-pool[data-account="active"]').waitFor();
+    assert.equal(await page.locator(".account-pool").count(), 1);
+    accounts[0].disabled = true;
+    await page.reload();
+    await page.getByText("All accounts are paused").waitFor();
+    assert.equal(await page.locator(".account-pool").count(), 0);
+    await page.getByText("View accounts").click();
+    await page.locator('.account-row[data-account="paused"]').waitFor();
+    assert.equal(await page.locator(".account-row").count(), 2);
+    accounts[1].disabled = false;
+    await page.goto(url);
+    await page.locator('.account-pool[data-account="paused"]').waitFor();
+    assert.equal(await page.locator(".account-pool").count(), 1);
+    assert.deepEqual(errors, []);
+    await browser.close();
+    console.log("Paused accounts stay on Accounts and return to charts on resume.");
+    return;
+  }
   // Over the tailnet the dashboard may sign this browser in by its Tailscale login. Report
   // only key sessions here so the key sign-in flow is still exercised (tailnet is checked below).
   await page.route("**/dashboard/api/session", (route) =>
@@ -243,6 +272,7 @@ async function keysChecks(page, mock, until, url) {
     () =>
       new Set(
         dashboard.state.data.accounts
+          .filter((a) => !a.disabled)
           .map((a) => a.provider)
           .filter((p) => ["codex", "claude", "antigravity"].includes(p)),
       ).size,

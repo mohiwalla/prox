@@ -101,7 +101,14 @@ export function App() {
   });
 
   const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs());
-  const [data, setData] = useState<SnapshotData | null>(null);
+  const [snapshot, setData] = useState<SnapshotData | null>(null);
+  const data = useMemo(() => {
+    if (!snapshot || page !== "quotas") return snapshot;
+    return {
+      ...snapshot,
+      accounts: snapshot.accounts.filter((account) => !account.disabled),
+    };
+  }, [snapshot, page]);
   const [globalError, setGlobalError] = useState("");
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const [keysMeta, setKeysMeta] = useState("Loading keys…");
@@ -347,7 +354,7 @@ export function App() {
         <Layout
           page={page}
           meta={metaText}
-          accountCount={data ? count : null}
+          accountCount={snapshot?.accounts.length ?? null}
           tailnet={tailnet}
           refreshing={isRefreshing}
           globalError={globalError}
@@ -377,7 +384,15 @@ export function App() {
                 setPrefs((prev) => ({ ...prev, logsTab: t }))
               }
             />
-          ) : !data ? null : !count ? (
+          ) : !data ? null : !count && snapshot?.accounts.length ? (
+            <div className="state-card">
+              <h2>All accounts are paused</h2>
+              <p>Quota tracking continues. Resume an account to see its chart.</p>
+              <button type="button" className="primary" onClick={() => navigate("accounts")}>
+                View accounts
+              </button>
+            </div>
+          ) : !count ? (
             <div className="state-card">
               <h2>
                 {data.error

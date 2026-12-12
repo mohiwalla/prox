@@ -215,6 +215,23 @@ class QuotaTests(unittest.TestCase):
                 hub.refresh_one(files[0])
                 fetch.assert_called_once()
 
+    def test_paused_account_still_records_quota_without_resuming(self):
+        with tempfile.TemporaryDirectory() as folder:
+            hub = Hub(Store(Path(folder) / "history.sqlite"))
+            raw = {"auth_index": "paused", "provider": "codex", "disabled": True}
+            hub.files = [raw]
+            now = time.time()
+            quota = {"windows": [{"id": "weekly", "label": "Weekly limit", "remaining": 63,
+                                  "reset_at": None, "period": 604800}]}
+            with patch.object(hub, "fetch_quota", return_value=quota), patch.object(hub, "codex_resets", return_value=None):
+                hub.refresh_one(raw, now)
+            snapshot = hub.snapshot(1)
+            account = snapshot["accounts"][0]
+            self.assertTrue(account["disabled"])
+            self.assertEqual(account["quota_at"], now)
+            self.assertEqual(account["windows"][0]["remaining"], 63)
+            self.assertEqual(snapshot["history"][0]["account"], "paused")
+
     def test_claude_quota_checks_respect_its_slower_interval(self):
         with tempfile.TemporaryDirectory() as folder:
             hub = Hub(Store(Path(folder) / "history.sqlite"))
