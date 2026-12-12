@@ -2,6 +2,7 @@ import Foundation
 import os
 
 private final class Fixture: URLProtocol, @unchecked Sendable {
+    static let loseResponse = OSAllocatedUnfairLock(initialState: false)
     static let reject = OSAllocatedUnfairLock(initialState: false)
     static let disabled = OSAllocatedUnfairLock(initialState: false)
 
@@ -34,6 +35,10 @@ private final class Fixture: URLProtocol, @unchecked Sendable {
                 return
             }
             Self.disabled.withLock { $0 = change.disabled }
+            if Self.loseResponse.withLock({ $0 }) {
+                client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+                return
+            }
             body = #"{"ok":true}"#
         case "/dashboard/api/snapshot":
             precondition(url.query == "hours=1")
@@ -109,6 +114,11 @@ struct Tests {
         precondition(model.snapshot!.accounts[0].disabled)
         while model.busy { await Task.yield() }
         precondition(!model.snapshot!.accounts[0].disabled && model.message != nil)
+        Fixture.reject.withLock { $0 = false }
+        Fixture.loseResponse.withLock { $0 = true }
+        model.setEnabled(false, id: account.id)
+        while model.busy { await Task.yield() }
+        precondition(model.snapshot!.accounts[0].disabled && model.message == nil)
         print("Quota periods, stale readings, overlapping refresh, switch reversal and rollback passed")
     }
 }

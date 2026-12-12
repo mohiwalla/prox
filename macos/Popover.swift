@@ -42,10 +42,9 @@ final class Accounts: ObservableObject {
             defer { busy = false }
             repeat {
                 let changes = pending
-                var failed = false
+                // A lost POST response can still mean success. Verify against the next snapshot.
                 for (id, enabled) in changes {
-                    do { try await dashboard.setEnabled(enabled, id: id) }
-                    catch { failed = true }
+                    try? await dashboard.setEnabled(enabled, id: id)
                 }
                 do {
                     let result = try await dashboard.snapshot()
@@ -54,7 +53,7 @@ final class Accounts: ObservableObject {
                     if !result.periods.contains(period) { period = .week }
                     if result.error?.isEmpty == false {
                         message = "Proxy unavailable. Showing last known usage."
-                    } else if failed || changes.contains(where: { id, enabled in
+                    } else if changes.contains(where: { id, enabled in
                         result.accounts.first { $0.id == id }?.disabled != !enabled
                     }) {
                         message = "Couldn’t confirm the change. Check the switch and retry."
