@@ -20,12 +20,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         }
         guard let button = item.button else { return }
-        button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "Prox accounts")
-        button.toolTip = "Prox · Account usage"
+        button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "prox accounts")
+        button.toolTip = "prox · Account usage"
         observation = model.$snapshot.combineLatest(model.$period, model.$message)
             .sink { [weak button] snapshot, period, message in
                 guard let snapshot else {
-                    button?.toolTip = message ?? "Prox · Loading accounts…"
+                    button?.toolTip = message ?? "prox · Loading accounts…"
                     return
                 }
                 let rows = snapshot.accounts.map { account in
@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     return account.identity + (account.disabled ? " (paused)" : "") + "  " +
                         (values.isEmpty ? "—" : values.joined(separator: ", "))
                 }
-                button?.toolTip = ([message ?? "Prox · \(period.rawValue) remaining"] + rows).joined(separator: "\n")
+                button?.toolTip = ([message ?? "prox · \(period.rawValue) remaining"] + rows).joined(separator: "\n")
             }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.popover.isShown else { return event }

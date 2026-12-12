@@ -161,7 +161,7 @@ struct AccountsView: View {
                 Button { NSApp.terminate(nil) } label: {
                     Image(systemName: "power")
                         .frame(width: 24, height: 24).contentShape(Rectangle())
-                }.accessibilityLabel("Quit Prox").help("Quit Prox (⌘Q)")
+                }.accessibilityLabel("Quit prox").help("Quit prox (⌘Q)")
             }.buttonStyle(.plain)
             Picker("Quota period", selection: $model.period) {
                 ForEach(model.snapshot?.periods ?? [.five, .week], id: \.self) {
