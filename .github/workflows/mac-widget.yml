@@ -1,0 +1,30 @@
+name: macOS widget
+on:
+  push:
+    paths:
+      - 'macos/**'
+      - '.github/workflows/mac-widget.yml'
+permissions:
+  contents: read
+jobs:
+  widget:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the signed widget and app
+        working-directory: macos
+        run: BUILD_ONLY_DIR="$RUNNER_TEMP" ./install.sh https://example.invalid/dashboard
+      - name: Check quota behavior and render both widget sizes
+        working-directory: macos
+        run: |
+          swiftc -swift-version 6 Accounts.swift Brand.swift Popover.swift Tests.swift -o "$RUNNER_TEMP/tests"
+          "$RUNNER_TEMP/tests"
+          swiftc -swift-version 6 Accounts.swift WidgetData.swift WidgetTests.swift -o "$RUNNER_TEMP/widget-tests"
+          "$RUNNER_TEMP/widget-tests"
+          cp Resources/* "$RUNNER_TEMP/"
+          swiftc -swift-version 6 -D WIDGET_PREVIEW Accounts.swift Brand.swift WidgetData.swift Widget.swift WidgetPreview.swift -o "$RUNNER_TEMP/preview"
+          "$RUNNER_TEMP/preview"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-previews
+          path: macos/*.png

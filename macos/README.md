@@ -28,14 +28,14 @@ Reloading reads cached quotas without triggering new provider requests.
 Run the offline checks from this directory:
 
 ```sh
-swiftc -swift-version 6 Accounts.swift Popover.swift Tests.swift -o /tmp/prox-tests
+swiftc -swift-version 6 Accounts.swift Brand.swift Popover.swift Tests.swift -o /tmp/prox-tests
 /tmp/prox-tests
 ```
 
 To check the native interactions in a signed-in Mac desktop session, run:
 
 ```sh
-swiftc -swift-version 6 -D POPOVER_TEST Accounts.swift Popover.swift main.swift PopoverTests.swift -o /tmp/prox-popover-test
+swiftc -swift-version 6 -D POPOVER_TEST Accounts.swift Brand.swift Popover.swift main.swift PopoverTests.swift -o /tmp/prox-popover-test
 /tmp/prox-popover-test
 ```
 

@@ -77,6 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown { popover.close() }
     }
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard urls.contains(where: { $0.scheme == "prox-accounts" && $0.host == "show" }) else { return }
+        if !popover.isShown { toggle() }
+    }
+
     @objc func toggle() {
         guard let button = item.button else { return }
         if popover.isShown {

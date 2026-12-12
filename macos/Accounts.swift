@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 enum Period: String, CaseIterable {
     case five = "5h", week = "Weekly", month = "Monthly"
@@ -59,6 +62,13 @@ struct Account: Decodable, Identifiable {
 struct Snapshot: Decodable {
     let accounts: [Account]
     let error: String?
+
+    var orderedAccounts: [Account] {
+        let priority = ["codex": 0, "claude": 1, "antigravity": 2]
+        return accounts.sorted {
+            priority[$0.provider, default: 3] < priority[$1.provider, default: 3]
+        }
+    }
 
     var periods: [Period] {
         accounts.contains { $0.visibleWindows.contains { $0.range == .month } }
