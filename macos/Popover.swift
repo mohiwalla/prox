@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 @MainActor
 final class Accounts: ObservableObject {
@@ -17,10 +18,7 @@ final class Accounts: ObservableObject {
     // Keep the latest intent visible while older writes and reads finish.
     private func display() {
         guard let confirmed else { return }
-        let priority = ["codex": 0, "claude": 1, "antigravity": 2]
-        var rows = confirmed.accounts.sorted {
-            priority[$0.provider, default: 3] < priority[$1.provider, default: 3]
-        }
+        var rows = confirmed.orderedAccounts
         for index in rows.indices {
             if let enabled = pending[rows[index].id] {
                 rows[index].disabled = !enabled
@@ -45,6 +43,10 @@ final class Accounts: ObservableObject {
                 // A lost POST response can still mean success. Verify against the next snapshot.
                 for (id, enabled) in changes {
                     try? await dashboard.setEnabled(enabled, id: id)
+                }
+                // A write can succeed even if the confirmation read fails.
+                if !changes.isEmpty && Bundle.main.bundleIdentifier == "com.mohiwalla.prox.accounts" {
+                    WidgetCenter.shared.reloadTimelines(ofKind: "prox.quotas")
                 }
                 do {
                     let result = try await dashboard.snapshot()
@@ -78,13 +80,16 @@ struct QuotaRow: View {
     let account: Account
     let limit: Limit
 
-    private var providerColor: Color {
-        switch account.provider {
-        case "codex": .primary
-        case "claude": Color(red: 217/255, green: 119/255, blue: 87/255)
-        case "antigravity": Color(red: 49/255, green: 134/255, blue: 1)
-        default: .secondary
-        }
+    private static let countdown: DateComponentsFormatter = {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.day, .hour, .minute, .second]
+        formatter.maximumUnitCount = 2
+        formatter.unitsStyle = .short
+        return formatter
+    }()
+
+    static func resetText(_ seconds: TimeInterval) -> String {
+        countdown.string(from: max(0, seconds.rounded(.up)))?.replacingOccurrences(of: ",", with: "") ?? "—"
     }
 
     var body: some View {
@@ -96,7 +101,7 @@ struct QuotaRow: View {
             GeometryReader { geometry in
                 Capsule().fill(.secondary.opacity(0.22))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(providerColor)
+                        Capsule().fill(account.providerColor)
                             .frame(width: geometry.size.width * min(100, max(0, limit.remaining)) / 100)
                     }
             }
@@ -110,10 +115,12 @@ struct QuotaRow: View {
                 Text("Stale").foregroundStyle(.secondary)
             } else if let reset = limit.resetAt {
                 let date = Date(timeIntervalSince1970: reset)
-                Text(date, style: .relative)
-                    .foregroundStyle(.secondary).lineLimit(1).fixedSize()
-                    .help("Resets \(date.formatted())")
-                    .accessibilityLabel("Resets \(date.formatted())")
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(Self.resetText(date.timeIntervalSince(context.date)))
+                }
+                .foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                .help("Resets \(date.formatted())")
+                .accessibilityLabel("Resets \(date.formatted())")
             }
         }
         .font(.caption).monospacedDigit()
@@ -121,15 +128,6 @@ struct QuotaRow: View {
 }
 
 struct AccountsView: View {
-    // CoreSVG misrenders the Codex cutouts and Antigravity mask. Use raster exports for those marks.
-    private static let marks = Dictionary(uniqueKeysWithValues:
-        ["prox", "codex", "claude", "antigravity"].compactMap { name -> (String, NSImage)? in
-            guard let url = Bundle.main.url(forResource: name, withExtension: ["antigravity", "codex"].contains(name) ? "png" : "svg"),
-                  let image = NSImage(contentsOf: url) else { return nil }
-            image.isTemplate = name == "codex"
-            return (name, image)
-        })
-
     private let inset: CGFloat = 16
     @ObservedObject var model: Accounts
     let openAccounts: () -> Void
@@ -137,7 +135,7 @@ struct AccountsView: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                if let mark = Self.marks["prox"] {
+                if let mark = Brand.marks["prox"] {
                     Image(nsImage: mark).resizable().frame(width: 26, height: 26).accessibilityHidden(true)
                 }
                 Text("prox").font(.system(size: 16, weight: .semibold))
@@ -196,7 +194,7 @@ struct AccountsView: View {
         let limits = account.visibleWindows.filter { $0.range == model.period }
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
-                if let mark = Self.marks[account.provider] {
+                if let mark = Brand.marks[account.provider] {
                     Image(nsImage: mark).resizable().scaledToFit()
                         .frame(width: 19, height: 19).accessibilityHidden(true)
                 }

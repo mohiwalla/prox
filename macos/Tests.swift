@@ -75,6 +75,12 @@ private final class Fixture: URLProtocol, @unchecked Sendable {
 @main
 struct Tests {
     @MainActor static func main() async throws {
+        for seconds in [1041, 17880, 264785] {
+            let text = QuotaRow.resetText(Double(seconds))
+            precondition(!text.isEmpty && text != "—" && !text.contains(","))
+        }
+        precondition(QuotaRow.resetText(-1) == QuotaRow.resetText(0))
+        precondition(QuotaRow.resetText(21) != QuotaRow.resetText(20))
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [Fixture.self]
         let dashboard = Dashboard(base: URL(string: "https://example.invalid/dashboard")!,
