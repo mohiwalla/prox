@@ -32,7 +32,7 @@ struct QuotaWidgetView: View {
     let compact: Bool
 
     var body: some View {
-        VStack(spacing: compact ? 5 : 8) {
+        VStack(spacing: 8) {
             HStack(spacing: 5) {
                 if let mark = Brand.marks["prox"] {
                     Image(nsImage: mark).resizable().frame(width: 18, height: 18)
@@ -48,7 +48,7 @@ struct QuotaWidgetView: View {
                 Text("Open prox").foregroundStyle(.secondary)
                 Spacer()
             } else if compact {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     column(entry.accounts.prefix(5))
                     if entry.accounts.count > 5 {
                         Divider()
@@ -56,7 +56,7 @@ struct QuotaWidgetView: View {
                     }
                 }
             } else {
-                Grid(horizontalSpacing: 8, verticalSpacing: 0) {
+                Grid(horizontalSpacing: entry.periods.count == 3 ? 12 : 16, verticalSpacing: 0) {
                     GridRow {
                         Color.clear.frame(height: 1).gridCellUnsizedAxes(.horizontal)
                         ForEach(entry.periods, id: \.self) { period in
@@ -86,7 +86,7 @@ struct QuotaWidgetView: View {
     private func column(_ accounts: ArraySlice<Account>) -> some View {
         VStack(spacing: 0) {
             ForEach(accounts) { account in
-                HStack(spacing: 4) {
+                HStack(spacing: 8) {
                     identity(account)
                     balance(account, .week)
                 }
@@ -98,17 +98,17 @@ struct QuotaWidgetView: View {
     }
 
     private func identity(_ account: Account) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             if let mark = Brand.marks[account.provider] {
-                Image(nsImage: mark).resizable().scaledToFit().frame(width: 15, height: 15)
+                Image(nsImage: mark).renderingMode(account.disabled || mark.isTemplate ? .template : .original)
+                    .resizable().scaledToFit().frame(width: 15, height: 15)
                     .accessibilityLabel(account.provider)
             }
             Text(account.identity.components(separatedBy: "@")[0])
                 .lineLimit(1).minimumScaleFactor(0.92).truncationMode(.tail).privacySensitive()
-            if account.disabled {
-                Image(systemName: "pause.fill").font(.system(size: 10)).accessibilityLabel("Paused")
-            }
+                .accessibilityValue(account.disabled ? "Paused" : "")
         }
+        .foregroundStyle(account.disabled ? Color.secondary : .primary)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -119,7 +119,7 @@ struct QuotaWidgetView: View {
                 GeometryReader { geometry in
                     Capsule().fill(.secondary.opacity(0.2))
                         .overlay(alignment: .leading) {
-                            Capsule().fill(account.providerColor)
+                            Capsule().fill(account.disabled ? Color.secondary : account.providerColor)
                                 .frame(width: geometry.size.width * min(100, max(0, remaining ?? 0)) / 100)
                         }
                 }
@@ -127,11 +127,11 @@ struct QuotaWidgetView: View {
             }
             Text(remaining.map { ($0 / 100).formatted(.percent.precision(.fractionLength(0))) } ?? "—")
                 .font(.body.monospacedDigit().weight(.medium))
-                .foregroundStyle(compact ? account.providerColor : .primary)
+                .foregroundStyle(account.disabled ? Color.secondary : compact ? account.providerColor : .primary)
                 .fixedSize()
                 .frame(minWidth: compact ? nil : 38, alignment: .trailing)
         }
-        .frame(width: compact ? nil : entry.periods.count == 3 ? 59 : 79)
+        .frame(width: compact ? nil : entry.periods.count == 3 ? 56 : 74)
     }
 }
 
