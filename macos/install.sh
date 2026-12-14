@@ -63,6 +63,9 @@ if [[ -n "${BUILD_ONLY_DIR:-}" ]]; then
     exit 0
 fi
 if [[ -d "$previous" ]]; then
+    # WidgetKit can keep serving the previous executable after the app is replaced.
+    # Its command line includes launch arguments supplied by macOS.
+    pkill -if "^$previous/Contents/PlugIns/QuotaWidget.appex/Contents/MacOS/QuotaWidget([[:space:]]|$)" || true
     pkill -if "^$previous/Contents/MacOS/prox$" || true
     mv "$previous" "$build/previous.app"
 fi

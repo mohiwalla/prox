@@ -63,3 +63,17 @@ swiftc -swift-version 6 -D POPOVER_TEST Accounts.swift Brand.swift Popover.swift
 
 This opens a separate test popover, checks focus and dismissal, and sends
 ⌘Q to the test app. It does not change live routing.
+
+For widget updates, keep a medium widget in Notification Center during
+installation. Open Notification Center again and check the row spacing
+and the gray styling of any paused accounts. A fresh timestamp alone can
+come from an older extension process. If the layout is stale, check that
+the running widget uses the installed executable and not a moved copy:
+
+```sh
+lsof -a -c QuotaWidget -d txt | grep '/MacOS/QuotaWidget$'
+ls -i ~/Applications/prox.app/Contents/PlugIns/QuotaWidget.appex/Contents/MacOS/QuotaWidget
+```
+
+When the widget is running, its `NODE` number in `lsof` should match the
+inode from `ls`.
