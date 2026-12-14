@@ -37,10 +37,10 @@ struct QuotaWidgetView: View {
                 if let mark = Brand.marks["prox"] {
                     Image(nsImage: mark).resizable().frame(width: 18, height: 18)
                 }
-                Text("prox").font(.headline)
+                Text("prox").font(.system(size: 15, weight: .semibold))
                 Spacer()
                 if entry.overflow > 0 { Text("+\(entry.overflow) more") }
-                Text(entry.checkedAt, style: .time).monospacedDigit().foregroundStyle(.secondary)
+                Text(entry.checkedAt, style: .time).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
             }
             if entry.accounts.isEmpty {
                 Spacer()
@@ -48,7 +48,7 @@ struct QuotaWidgetView: View {
                 Text("Open prox").foregroundStyle(.secondary)
                 Spacer()
             } else if compact {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     column(entry.accounts.prefix(5))
                     if entry.accounts.count > 5 {
                         Divider()
@@ -78,7 +78,7 @@ struct QuotaWidgetView: View {
                 Text(message).font(.caption2).foregroundStyle(.secondary)
             }
         }
-        .font(.caption)
+        .font(.body)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .widgetURL(URL(string: "prox-accounts://show"))
     }
@@ -100,13 +100,13 @@ struct QuotaWidgetView: View {
     private func identity(_ account: Account) -> some View {
         HStack(spacing: 4) {
             if let mark = Brand.marks[account.provider] {
-                Image(nsImage: mark).resizable().scaledToFit().frame(width: 13, height: 13)
+                Image(nsImage: mark).resizable().scaledToFit().frame(width: 15, height: 15)
                     .accessibilityLabel(account.provider)
             }
             Text(account.identity.components(separatedBy: "@")[0])
-                .lineLimit(1).truncationMode(.tail).privacySensitive()
+                .lineLimit(1).minimumScaleFactor(0.92).truncationMode(.tail).privacySensitive()
             if account.disabled {
-                Image(systemName: "pause.fill").font(.system(size: 8)).accessibilityLabel("Paused")
+                Image(systemName: "pause.fill").font(.system(size: 10)).accessibilityLabel("Paused")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,11 +126,12 @@ struct QuotaWidgetView: View {
                 .frame(height: 4)
             }
             Text(remaining.map { ($0 / 100).formatted(.percent.precision(.fractionLength(0))) } ?? "—")
-                .font(.caption.monospacedDigit().weight(.medium))
+                .font(.body.monospacedDigit().weight(.medium))
                 .foregroundStyle(compact ? account.providerColor : .primary)
-                .frame(width: 34, alignment: .trailing)
+                .fixedSize()
+                .frame(minWidth: compact ? nil : 38, alignment: .trailing)
         }
-        .frame(width: compact ? 34 : entry.periods.count == 3 ? 59 : 79)
+        .frame(width: compact ? nil : entry.periods.count == 3 ? 59 : 79)
     }
 }
 

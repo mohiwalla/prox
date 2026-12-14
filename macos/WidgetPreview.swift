@@ -6,8 +6,8 @@ struct WidgetPreview {
         _ = NSApplication.shared
         for compact in [true, false] {
             let view = QuotaWidgetView(entry: .sample, compact: compact)
-                .padding(14)
-                .frame(width: 344, height: compact ? 164 : 354)
+                .padding(18)
+                .frame(width: 344, height: compact ? 164 : 344)
                 .background(Color(white: 0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .environment(\.colorScheme, .dark)
