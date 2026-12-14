@@ -31,6 +31,12 @@ struct QuotaWidgetView: View {
     let entry: WidgetData
     let compact: Bool
 
+    static func contentInsets(compact: Bool, system: EdgeInsets) -> EdgeInsets {
+        guard compact else { return system }
+        // The last row already has space below its centered text.
+        return EdgeInsets(top: 12, leading: system.leading, bottom: 8, trailing: system.trailing)
+    }
+
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 5) {
@@ -145,15 +151,19 @@ struct ProxWidget: Widget {
         .configurationDisplayName("prox")
         .description("See remaining quota for your accounts.")
         .supportedFamilies([.systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
 
 private struct WidgetContent: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetContentMargins) private var margins
     let entry: WidgetData
 
     var body: some View {
-        QuotaWidgetView(entry: entry, compact: family == .systemMedium)
+        let compact = family == .systemMedium
+        QuotaWidgetView(entry: entry, compact: compact)
+            .padding(QuotaWidgetView.contentInsets(compact: compact, system: margins))
             .containerBackground(.background, for: .widget)
     }
 }
