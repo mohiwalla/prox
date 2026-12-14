@@ -6,7 +6,7 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let popover = NSPopover()
-    private var showOnLaunch = false
+    var openPage: (URL) -> Void = { NSWorkspace.shared.open($0) }
     private var observation: AnyCancellable?
     let model = Accounts(Dashboard(base: UserDefaults.standard.string(forKey: "DashboardURL")
         .flatMap { URL(string: $0) } ?? URL(string: "http://127.0.0.1:8318/dashboard")!))
@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 NSLog("Could not enable launch at login: %@", error.localizedDescription)
             }
         }
+        item.behavior = [.removalAllowed]
         guard let button = item.button else { return }
         button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "prox accounts")
         button.toolTip = "prox · Account usage"
@@ -58,11 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.contentSize = NSSize(width: 390, height: 580)
         popover.delegate = self
         popover.contentViewController = NSHostingController(rootView: AccountsView(model: model) { [weak self] in
-            guard let self else { return }
-            popover.close()
-            NSWorkspace.shared.open(model.dashboard.base.appending(path: "accounts"))
+            self?.openAccounts()
         })
-        if showOnLaunch { toggle() } else { model.refresh() }
+        model.refresh()
         Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 if let self { self.model.refresh() }
@@ -80,12 +79,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard urls.contains(where: { $0.scheme == "prox-accounts" && $0.host == "show" }) else { return }
-        // Launch Services can deliver the widget URL before the popover is set up.
-        guard popover.contentViewController != nil else {
-            showOnLaunch = true
-            return
-        }
-        if !popover.isShown { toggle() }
+        openAccounts()
+    }
+
+    private func openAccounts() {
+        if popover.isShown { popover.close() }
+        openPage(model.dashboard.base.appending(path: "accounts"))
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        item.isVisible = true
+        return false
     }
 
     @objc func toggle() {

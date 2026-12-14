@@ -19,6 +19,10 @@ and opens `~/Applications/prox.app`. Use the arrow to open Accounts in your brow
 Escape dismisses the popover. Press ⌘Q while it is open or click the power
 button to quit prox.
 
+Command-drag the gauge off the menu bar to hide it. Open **prox** again
+from Spotlight or Finder to restore it. If macOS has disabled the app in
+System Settings → Menu Bar, scroll to **Allow in Menu Bar** and enable **prox**.
+
 prox starts on Weekly and registers to open at login on first launch. You can
 change this under System Settings → General → Login Items & Extensions.
 
@@ -29,7 +33,8 @@ Reloading reads cached quotas without triggering new provider requests.
 
 After installation, right-click the desktop and choose **Edit Widgets**, or
 open Notification Center and click **Edit Widgets**. Search for **prox** and
-drag a widget to either location. Click it to open the accounts popover.
+drag a widget to either location. Click it to open `/dashboard/accounts`
+in your default browser, even when the menu bar icon is hidden.
 
 The medium size shows weekly balances. The large size adds the five-hour
 column and a monthly column when applicable. Both show up to ten accounts,
@@ -61,7 +66,9 @@ swiftc -swift-version 6 -D POPOVER_TEST Accounts.swift Brand.swift Popover.swift
 /tmp/prox-popover-test
 ```
 
-This opens a separate test popover, checks focus and dismissal, and sends
+Pass `--check-widget` to the test executable to check the widget destination
+and icon restoration without opening a browser or activating the popover.
+The full test opens a separate test popover, checks focus and dismissal, and sends
 ⌘Q to the test app. It does not change live routing.
 
 For widget updates, keep a medium widget in Notification Center during

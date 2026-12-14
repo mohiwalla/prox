@@ -19,24 +19,33 @@ func checkPopover(_ delegate: AppDelegate) async {
         NSApp.sendEvent(event)
     }
 
-    await waitFor("launch") { delegate.item.button?.target === delegate && delegate.item.button?.window?.isVisible == true }
+    await waitFor("launch") { delegate.item.button?.target === delegate }
+    precondition(delegate.item.behavior.contains(.removalAllowed))
+    delegate.item.isVisible = false
+    var opened: [URL] = []
+    delegate.openPage = { opened.append($0) }
+    delegate.application(NSApp, open: [URL(string: "prox-accounts://other")!])
+    precondition(opened.isEmpty)
+    delegate.application(NSApp, open: [URL(string: "prox-accounts://show")!])
+    precondition(opened == [delegate.model.dashboard.base.appending(path: "accounts")])
+    precondition(!popover.isShown && !delegate.item.isVisible)
+    _ = delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+    await waitFor("restore") { delegate.item.isVisible && delegate.item.button?.window?.isVisible == true }
+    if CommandLine.arguments.contains("--check-widget") {
+        print("Widget opened Accounts without a popover and reopening restored the menu bar item")
+        exit(0)
+    }
     try? await Task.sleep(for: .milliseconds(500))
-    for action in ["Escape", "deactivation", "status item", "widget", "quit"] {
+    for action in ["Escape", "deactivation", "status item", "quit"] {
         precondition(popover.animates)
-        if action == "widget" {
-            let url = URL(string: "prox-accounts://show")!
-            delegate.application(NSApp, open: [url])
-            delegate.application(NSApp, open: [url])
-        } else {
-            delegate.item.button!.performClick(nil)
-        }
+        delegate.item.button!.performClick(nil)
         await waitFor("focus") {
             popover.isShown && NSApp.isActive && popover.contentViewController?.view.window?.isKeyWindow == true
         }
         try? await Task.sleep(for: .milliseconds(400))
         NSLog("Testing \(action)")
         switch action {
-        case "Escape", "widget": send("\u{1b}", code: 53)
+        case "Escape": send("\u{1b}", code: 53)
         case "deactivation": NSApp.deactivate()
         case "status item": delegate.item.button!.performClick(nil)
         default:
