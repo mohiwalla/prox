@@ -80,6 +80,18 @@ struct QuotaRow: View {
     let account: Account
     let limit: Limit
 
+    private static let countdown: DateComponentsFormatter = {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.day, .hour, .minute, .second]
+        formatter.maximumUnitCount = 2
+        formatter.unitsStyle = .short
+        return formatter
+    }()
+
+    static func resetText(_ seconds: TimeInterval) -> String {
+        countdown.string(from: max(0, seconds.rounded(.up)))?.replacingOccurrences(of: ",", with: "") ?? "—"
+    }
+
     var body: some View {
         let stale = account.stale(limit)
         HStack(spacing: 8) {
@@ -103,10 +115,12 @@ struct QuotaRow: View {
                 Text("Stale").foregroundStyle(.secondary)
             } else if let reset = limit.resetAt {
                 let date = Date(timeIntervalSince1970: reset)
-                Text(date, style: .relative)
-                    .foregroundStyle(.secondary).lineLimit(1).fixedSize()
-                    .help("Resets \(date.formatted())")
-                    .accessibilityLabel("Resets \(date.formatted())")
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(Self.resetText(date.timeIntervalSince(context.date)))
+                }
+                .foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                .help("Resets \(date.formatted())")
+                .accessibilityLabel("Resets \(date.formatted())")
             }
         }
         .font(.caption).monospacedDigit()
