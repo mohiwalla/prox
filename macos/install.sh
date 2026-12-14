@@ -30,7 +30,9 @@ mkdir -p "$widget/MacOS" "$widget/Resources"
 cp Resources/{prox.svg,claude.svg,codex.png,antigravity.png,svgl-license.txt} "$widget/Resources/"
 cp WidgetInfo.plist "$widget/Info.plist"
 plutil -insert DashboardURL -string "$dashboard" "$widget/Info.plist"
+# macOS must bootstrap the extension before calling the Swift Widget entry point.
 swiftc -swift-version 6 -target "$target" -application-extension -parse-as-library -O \
+    -Xlinker -e -Xlinker _NSExtensionMain \
     Accounts.swift Brand.swift WidgetData.swift Widget.swift -o "$widget/MacOS/QuotaWidget"
 codesign --force --sign "${SIGN_IDENTITY:--}" --entitlements Widget.entitlements "${widget%/Contents}"
 

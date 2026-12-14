@@ -13,7 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and verify the signed widget and app
         working-directory: macos
-        run: BUILD_ONLY_DIR="$RUNNER_TEMP" ./install.sh https://example.invalid/dashboard
+        run: |
+          BUILD_ONLY_DIR="$RUNNER_TEMP" ./install.sh https://example.invalid/dashboard
+          widget="$RUNNER_TEMP/prox.app/Contents/PlugIns/QuotaWidget.appex/Contents/MacOS/QuotaWidget"
+          # A standalone Swift main signs successfully but crashes when the gallery launches it.
+          nm -u "$widget" | grep -w _NSExtensionMain
       - name: Check quota behavior and render both widget sizes
         working-directory: macos
         run: |
