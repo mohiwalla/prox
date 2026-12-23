@@ -6103,14 +6103,14 @@
       }
     },
     {
-      "id": "gemini-4-hydrogen-xhigh",
+      "id": "gemini-helium-xhigh",
       "object": "model",
       "owned_by": "antigravity",
       "type": "antigravity",
       "supports_web_search": true,
-      "display_name": "Gemini 4 Hydrogen",
-      "name": "gemini-4-hydrogen-xhigh",
-      "description": "Gemini 4 Hydrogen (XHigh)",
+      "display_name": "Gemini Helium",
+      "name": "gemini-helium-xhigh",
+      "description": "Gemini Helium (XHigh)",
       "context_length": 1048576,
       "max_completion_tokens": 65536,
       "thinking": {
